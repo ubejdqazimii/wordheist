@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 
 const site = "https://www.wordheist.fun";
 // Public IDs from the publisher's AdSense account. The publisher alone enables site verification.
-const adClient = process.env.ADSENSE_CLIENT?.trim();
+const adClient = process.env.ADSENSE_CLIENT?.trim() ?? "ca-pub-7310786531442805";
 const adSlot = process.env.ADSENSE_SLOT?.trim();
 if (adClient && !/^ca-pub-\d{16}$/.test(adClient)) throw new Error("Invalid ADSENSE_CLIENT");
 if (adSlot && (!adClient || !/^\d{10}$/.test(adSlot))) throw new Error("Invalid AdSense display unit");
