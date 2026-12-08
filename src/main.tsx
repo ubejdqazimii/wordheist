@@ -345,6 +345,23 @@ function Edition({
     </div>
   );
 }
+function Question({
+  vault,
+  lettersOnTiles = false,
+}: {
+  vault: Vault;
+  lettersOnTiles?: boolean;
+}) {
+  if (vault.rule === "category") return categoryPrompt(vault);
+  return (
+    <>
+      Name a word {ruleText[vault.rule]}{" "}
+      <span className={lettersOnTiles ? "sr-only" : undefined}>
+        {vault.letters.toUpperCase()}
+      </span>
+    </>
+  );
+}
 function Prompt({ vault }: { vault: Vault }) {
   if (vault.rule === "category") {
     const Icon = categoryIcons[vault.topic];
@@ -354,7 +371,9 @@ function Prompt({ vault }: { vault: Vault }) {
         <div className="category-seal" aria-hidden="true">
           <Icon size={32} strokeWidth={1.6} />
         </div>
-        <h2 id="prompt">{categoryPrompt(vault)}</h2>
+        <h2 id="prompt">
+          <Question vault={vault} />
+        </h2>
         <p>{tip}</p>
       </div>
     );
@@ -362,8 +381,7 @@ function Prompt({ vault }: { vault: Vault }) {
   return (
     <>
       <h2 id="prompt">
-        Name a word {ruleText[vault.rule]}{" "}
-        <span className="sr-only">{vault.letters}</span>
+        <Question vault={vault} lettersOnTiles />
       </h2>
       <div className="combination" aria-hidden="true">
         <i className="rivet" />
@@ -753,7 +771,7 @@ function Game({
               <strong>{money(total)}</strong>
             </div>
             <ol className="ledger">
-              {vaults.map((_, i) => {
+              {vaults.map((entryVault, i) => {
                 const a = answers[i];
                 const inPlay = !waitingToStart && i === index;
                 return (
@@ -782,6 +800,11 @@ function Game({
                     </span>
                     <div>
                       <span className="mono">VAULT 0{i + 1}</span>
+                      {a !== undefined && (
+                        <span className="ledger-question">
+                          <Question vault={entryVault} />
+                        </span>
+                      )}
                       {a && <b>{a.word}</b>}
                       {a === null && <b>Timed out</b>}
                     </div>
