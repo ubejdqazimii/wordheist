@@ -108,6 +108,10 @@ export function appraise(
 export function edition(date: Date, game = 1) {
   const day =
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  return editionForDay(day, game);
+}
+
+export function editionForDay(day: number, game = 1) {
   const offset = day - Date.UTC(2026, 11, 8) / 86400000;
   const bonus = game - 1;
   const pack =

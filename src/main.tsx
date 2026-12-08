@@ -26,7 +26,6 @@ import {
   Snowflake,
   Citrus,
   Flame,
-  KeyRound,
   Lightbulb,
   LockKeyhole,
   Newspaper,
@@ -38,19 +37,11 @@ import {
   appraise,
   edition,
   money,
-  banksForRun,
   tiers,
   type Answer,
   type Bank,
-  type BankFile,
 } from "./game";
-import {
-  ruleText,
-  topics,
-  categoryPrompt,
-  runForSave,
-  type Vault,
-} from "./puzzles";
+import { topics, type Vault } from "./puzzles";
 import {
   savedFormat,
   firstPlayDay,
@@ -65,7 +56,9 @@ import {
   type RecordPage,
 } from "./saves";
 import { rarityText } from "./scoring";
-import { categoryCatalog } from "./categories";
+import { loadBanks, vaultsForEdition, vaultPoolSizes } from "./vaultData";
+import { Question } from "./Question";
+import { HaulLedger, LedgerEntries, haulTotal } from "./HaulLedger";
 import "./style.css";
 
 const categoryIcons = {
@@ -86,7 +79,6 @@ const categoryIcons = {
   instrument: Music2,
   sport: Trophy,
 };
-const files = import.meta.glob<{ default: BankFile }>("./data/vaults/*.json");
 function App() {
   const [date, setDate] = useState(() => new Date());
   useEffect(() => {
@@ -178,10 +170,7 @@ function Edition({
 }) {
   const [format] = useState(() => savedFormat(issue.day, issue.game));
   const vaults = useMemo(
-    () =>
-      format.legacySchedule
-        ? runForSave(issue.pack, format.originalRounds, format.previousRounds)
-        : issue.vaults,
+    () => vaultsForEdition(issue, format),
     [issue, format],
   );
   const [banks, setBanks] = useState<Bank[] | null>(null);
@@ -191,12 +180,9 @@ function Edition({
   useEffect(() => {
     let active = true;
     setFailed(false);
-    files["./data/vaults/" + issue.pack + ".json"]()
-      .then((file) => {
-        if (!active) return;
-        setBanks(
-          banksForRun(file.default, issue.pack, vaults, format.previousRounds),
-        );
+    loadBanks(issue.pack, vaults, format.previousRounds)
+      .then((banks) => {
+        if (active) setBanks(banks);
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -345,23 +331,6 @@ function Edition({
     </div>
   );
 }
-function Question({
-  vault,
-  lettersOnTiles = false,
-}: {
-  vault: Vault;
-  lettersOnTiles?: boolean;
-}) {
-  if (vault.rule === "category") return categoryPrompt(vault);
-  return (
-    <>
-      Name a word {ruleText[vault.rule]}{" "}
-      <span className={lettersOnTiles ? "sr-only" : undefined}>
-        {vault.letters.toUpperCase()}
-      </span>
-    </>
-  );
-}
 function Prompt({ vault }: { vault: Vault }) {
   if (vault.rule === "category") {
     const Icon = categoryIcons[vault.topic];
@@ -438,20 +407,12 @@ function Game({
   const vault = vaults[index];
   const current = answers[index];
   const poolSizes = useMemo(
-    () =>
-      vaults.map((v, i) =>
-        v.rule === "category"
-          ? categoryCatalog(v.topic, v.filter).tiers.reduce(
-              (count, entries) => count + entries.length,
-              0,
-            )
-          : banks[i].size,
-      ),
+    () => vaultPoolSizes(vaults, banks),
     [vaults, banks],
   );
   const poolSize = poolSizes[index];
   const cracked = answers.filter((a) => a !== null).length;
-  const total = answers.reduce((sum, a) => sum + (a?.cash ?? 0), 0);
+  const total = haulTotal(answers);
   const clueUsed = clues.includes(index);
   const progress = String(index + 1).padStart(2, "0");
   function save(p: RecordPage) {
@@ -761,71 +722,13 @@ function Game({
           )}
         </article>
         <aside>
-          <section className="record">
-            <div className="record-title">
-              <h2>Haul Ledger</h2>
-              <Coins size={20} />
-            </div>
-            <div className="balance">
-              <div className="mono">TOTAL HAUL</div>
-              <strong>{money(total)}</strong>
-            </div>
-            <ol className="ledger">
-              {vaults.map((entryVault, i) => {
-                const a = answers[i];
-                const inPlay = !waitingToStart && i === index;
-                return (
-                  <li
-                    key={i}
-                    className={
-                      a
-                        ? "banked"
-                        : a === null
-                          ? "missed"
-                          : inPlay
-                            ? "active"
-                            : ""
-                    }
-                  >
-                    <span className="ledger-icon">
-                      {a ? (
-                        <Check size={15} />
-                      ) : a === null ? (
-                        <Timer size={15} />
-                      ) : inPlay ? (
-                        <KeyRound size={15} />
-                      ) : (
-                        <LockKeyhole size={14} />
-                      )}
-                    </span>
-                    <div>
-                      <span className="mono">VAULT 0{i + 1}</span>
-                      {a !== undefined && (
-                        <span className="ledger-question">
-                          <Question vault={entryVault} />
-                        </span>
-                      )}
-                      {a && <b>{a.word}</b>}
-                      {a === null && <b>Timed out</b>}
-                    </div>
-                    {a && (
-                      <span className="ledger-rank">
-                        {rarityText(a.rarityRank, a.tied, poolSizes[i])}
-                      </span>
-                    )}
-                    <span className="ledger-amount">
-                      {a
-                        ? "+" + money(a.cash)
-                        : a === null
-                          ? "$0"
-                          : inPlay
-                            ? "In play"
-                            : "Locked"}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
+          <HaulLedger day={day} game={game}>
+            <LedgerEntries
+              vaults={vaults}
+              answers={answers}
+              poolSizes={poolSizes}
+              activeIndex={waitingToStart ? undefined : index}
+            />
             <div className="stats">
               <span>
                 <Flame size={16} /> {streak(day, cracked === vaults.length)}-day
@@ -844,7 +747,7 @@ function Game({
                 {shareStatus}
               </span>
             )}
-          </section>
+          </HaulLedger>
           <section className="rates">
             <div className="clue-title">
               <Diamond size={18} />

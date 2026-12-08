@@ -70,6 +70,36 @@ function savedRun(day: number, game = 1) {
       "null",
   );
 }
+export type HeistId = { day: number; game: number };
+
+export function previousHeists(current: HeistId) {
+  const heists = new Map<string, HeistId>();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const match = /^word-heist:vaults:v[1-6]:(\d+)(?::bonus([12]))?$/.exec(
+        localStorage.key(i) ?? "",
+      );
+      if (!match) continue;
+      const day = Number(match[1]);
+      const game = 1 + Number(match[2] ?? 0);
+      if (day > current.day || (day === current.day && game >= current.game))
+        continue;
+      heists.set(saveKey(day, game), { day, game });
+    }
+  } catch {
+    /* History is available when browser storage can be read. */
+  }
+  return [...heists.values()]
+    .filter(({ day, game }) => {
+      try {
+        const words = savedRun(day, game)?.words;
+        return Array.isArray(words) && words.length > 0;
+      } catch {
+        return false;
+      }
+    })
+    .sort((a, b) => b.day - a.day || b.game - a.game);
+}
 // Keep banked rounds and a started draft or clue valid across the format change.
 export type SaveFormat = {
   legacySchedule: boolean;

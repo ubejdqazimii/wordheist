@@ -900,3 +900,22 @@ aside {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.ledger-picker {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.ledger-picker select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #b8b09b;
+  border-radius: 3px;
+  background: #faf8f0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
