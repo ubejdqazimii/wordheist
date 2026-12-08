@@ -1,0 +1,295 @@
+{
+  "bird": {
+    "tiers": [
+      [
+        "chicken",
+        "swallow",
+        "swift",
+        "duck",
+        "eagle",
+        "turkey",
+        "dove",
+        "cardinal",
+        "goose|geese",
+        "owl",
+        "crow",
+        "hawk",
+        "pigeon",
+        "crane",
+        "raven",
+        "parrot",
+        "kite",
+        "swan",
+        "peacock|peafowl|peahen",
+        "sparrow",
+        "robin",
+        "quail",
+        "grouse",
+        "falcon",
+        "ostrich",
+        "lark"
+      ],
+      [
+        "vulture",
+        "cuckoo",
+        "canary",
+        "pheasant",
+        "penguin",
+        "thrush",
+        "nightingale",
+        "heron",
+        "rook",
+        "hummingbird",
+        "partridge",
+        "woodpecker",
+        "teal",
+        "stork",
+        "jay",
+        "bunting",
+        "magpie",
+        "blackbird",
+        "seagull|gull",
+        "albatross",
+        "loon",
+        "kiwi",
+        "warbler",
+        "wren",
+        "pelican",
+        "buzzard"
+      ],
+      [
+        "finch",
+        "tern",
+        "plover",
+        "emu",
+        "flamingo",
+        "dodo",
+        "condor",
+        "starling",
+        "ibis",
+        "bald eagle",
+        "kingfisher",
+        "cormorant",
+        "mallard",
+        "parakeet",
+        "osprey",
+        "cockatoo",
+        "macaw",
+        "golden eagle",
+        "egret",
+        "kestrel",
+        "mockingbird",
+        "petrel",
+        "puffin",
+        "blue jay",
+        "jackdaw",
+        "goldfinch"
+      ],
+      [
+        "barn owl",
+        "sandpiper",
+        "peregrine falcon",
+        "toucan",
+        "grebe",
+        "hoopoe",
+        "cassowary",
+        "wagtail",
+        "hornbill",
+        "rhea",
+        "roadrunner",
+        "kookaburra",
+        "budgerigar|budgie",
+        "cockatiel",
+        "kea",
+        "spoonbill",
+        "snowy owl",
+        "lovebird",
+        "emperor penguin",
+        "lyrebird",
+        "avocet",
+        "king penguin",
+        "secretary bird",
+        "shoebill",
+        "kākāpō|kakapo"
+      ]
+    ]
+  },
+  "africanCountry": {
+    "tiers": [
+      [
+        "Egypt|Arab Republic of Egypt",
+        "South Africa|Republic of South Africa",
+        "Nigeria",
+        "Kenya",
+        "Sudan",
+        "Guinea",
+        "Ethiopia",
+        "Ghana",
+        "Morocco",
+        "Uganda",
+        "Chad",
+        "Libya",
+        "Algeria",
+        "Tanzania|United Republic of Tanzania"
+      ],
+      [
+        "Zimbabwe",
+        "Rwanda",
+        "Tunisia",
+        "Somalia",
+        "Angola",
+        "Sierra Leone",
+        "Zambia",
+        "Liberia",
+        "Mozambique",
+        "Niger",
+        "Cameroon",
+        "Senegal",
+        "Mali",
+        "Madagascar"
+      ],
+      [
+        "Botswana",
+        "Namibia",
+        "Malawi",
+        "Mauritius",
+        "Benin",
+        "Eritrea",
+        "Burundi",
+        "Lesotho",
+        "Gambia|The Gambia",
+        "Togo",
+        "South Sudan|Republic of South Sudan",
+        "Burkina Faso",
+        "Mauritania"
+      ],
+      [
+        "Gabon",
+        "Seychelles",
+        "Republic of the Congo|Republic of Congo|Congo|Congo Brazzaville|Congo-Brazzaville",
+        "Democratic Republic of the Congo|DR Congo|DRC|Congo Kinshasa|Democratic Republic of Congo",
+        "Djibouti",
+        "Central African Republic",
+        "Ivory Coast|Côte d’Ivoire",
+        "Equatorial Guinea",
+        "Comoros",
+        "Guinea-Bissau",
+        "Cabo Verde|Cape Verde",
+        "São Tomé and Príncipe|São Tomé & Príncipe|São Tomé e Príncipe|Sao Tome & Principe",
+        "Eswatini|Swaziland"
+      ]
+    ]
+  },
+  "winterSport": {
+    "tiers": [
+      [
+        "skeleton",
+        "curling",
+        "skiing",
+        "ice hockey",
+        "snowboarding"
+      ],
+      [
+        "bandy",
+        "ice skating",
+        "cross-country skiing",
+        "figure skating",
+        "luge"
+      ],
+      [
+        "speed skating",
+        "alpine skiing",
+        "ski jumping",
+        "biathlon"
+      ],
+      [
+        "bobsleigh|bobsled",
+        "freestyle skiing",
+        "skijoring",
+        "ski mountaineering"
+      ]
+    ]
+  },
+  "stringInstrument": {
+    "tiers": [
+      [
+        "piano",
+        "guitar",
+        "bass",
+        "violin",
+        "harp",
+        "fiddle",
+        "cello|violoncello",
+        "lute",
+        "lyre",
+        "banjo",
+        "viola"
+      ],
+      [
+        "harpsichord",
+        "mandolin",
+        "electric guitar",
+        "acoustic guitar",
+        "ukulele|ukelele",
+        "zither",
+        "viol",
+        "koto",
+        "bass guitar",
+        "oud"
+      ],
+      [
+        "sitar",
+        "double bass|contrabass|upright bass",
+        "dulcimer",
+        "clavichord",
+        "shamisen",
+        "hurdy-gurdy",
+        "kora",
+        "pipa",
+        "balalaika",
+        "bouzouki"
+      ],
+      [
+        "veena",
+        "saz",
+        "sarangi",
+        "erhu",
+        "theorbo",
+        "sarod",
+        "tanpura",
+        "guzheng",
+        "santoor",
+        "nyckelharpa"
+      ]
+    ]
+  },
+  "citrusFruit": {
+    "tiers": [
+      [
+        "orange",
+        "lemon",
+        "lime",
+        "grapefruit",
+        "mandarin|mandarin orange"
+      ],
+      [
+        "tangerine",
+        "citron",
+        "bergamot",
+        "blood orange"
+      ],
+      [
+        "kaffir lime|makrut lime",
+        "yuzu",
+        "clementine",
+        "kumquat"
+      ],
+      [
+        "pomelo|pummelo",
+        "satsuma",
+        "calamansi",
+        "Buddha’s hand"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { appraise, edition, readBanks, tiers } from "../src/game.ts";
+import {
+  heists,
+  letterHeists,
+  matches,
+  topics,
+  type Topic,
+} from "../src/puzzles.ts";
+import { categoryAnswer, answerKey, catalogs } from "../src/categories.ts";
+const data = (name: string) =>
+  JSON.parse(
+    readFileSync(
+      new URL("../src/data/" + name + ".json", import.meta.url),
+      "utf8",
+    ),
+  );
+
+const used = new Set<Topic>();
+assert(heists.length >= 14);
+for (const [i, run] of heists.entries()) {
+  const banks = readBanks(data("vaults/" + i));
+  assert.equal(run.length, 3);
+  assert.equal(run.filter((p) => p.rule === "category").length, 2);
+  for (const [v, letter] of letterHeists[i].entries()) {
+    const bank = banks[v];
+    assert(bank.has(letter.clueAnswer));
+    assert.equal(new Set(bank.values()).size, 4);
+    assert([...bank.keys()].every((word) => matches(word, letter)));
+  }
+  for (const [v, prompt] of run.entries()) {
+    assert.equal(
+      typeof appraise(prompt.clueAnswer.toUpperCase(), prompt, banks[v], []),
+      "object",
+      prompt.clueAnswer,
+    );
+    if (prompt.rule === "category") used.add(prompt.topic);
+  }
+  assert.equal(edition(new Date(2026, 11, 8 + i)).pack, i);
+}
+assert.equal(used.size, Object.keys(topics).length);
+for (const topic of used) {
+  const catalog = catalogs[topic];
+  assert.equal(catalog.tiers.length, tiers.length);
+  catalog.tiers.forEach((entries: string[], tier: number) => {
+    assert(entries.length > 0, topic + " needs every payout tier");
+    for (const entry of entries) {
+      const [name] = entry.split("|");
+      for (const alias of entry.split("|"))
+        assert.deepEqual(
+          categoryAnswer(topic, alias),
+          { word: name, tier },
+          alias,
+        );
+    }
+  });
+}
+const empty = new Map();
+const animal = heists[0][0],
+  country = {
+    rule: "category",
+    topic: "country",
+    clue: "",
+    clueAnswer: "",
+  } as const;
+for (const [topic, common, rare] of [
+  ["animal", "dog", "pangolin"],
+  ["country", "France", "Tuvalu"],
+  ["instrument", "piano", "theorbo"],
+  ["fruit", "apple", "rambutan"],
+] as const)
+  assert(
+    categoryAnswer(topic, common)!.tier < categoryAnswer(topic, rare)!.tier,
+  );
+assert.deepEqual(
+  categoryAnswer("country", "  U.S.A.  "),
+  categoryAnswer("country", "United States"),
+);
+assert.equal(
+  categoryAnswer("country", "sao   tome AND principe")?.word,
+  "São Tomé and Príncipe",
+);
+assert.equal(categoryAnswer("country", "cote d'ivoire")?.word, "Ivory Coast");
+assert.equal(categoryAnswer("animal", "red pandas")?.word, "red panda");
+assert.equal(categoryAnswer("animal", "OX")?.word, "ox");
+assert.equal(categoryAnswer("bird", "pangolin"), undefined);
+assert.equal(categoryAnswer("africanCountry", "Peru"), undefined);
+assert.equal(typeof appraise("Paris", country, empty, []), "string");
+assert.equal(typeof appraise("France", animal, empty, []), "string");
+assert.equal(
+  typeof appraise("USA", country, empty, [categoryAnswer("country", "U.S.")!]),
+  "string",
+);
+const pattern = letterHeists[0][0],
+  bank = readBanks(data("vaults/0"))[0];
+assert(tiers[bank.get("thatch")!].cash > tiers[bank.get("catch")!].cash);
+for (const guess of ["", "no", "two words", "wrong", "zzzzatch"])
+  assert.equal(typeof appraise(guess, pattern, bank, []), "string");
+assert.equal(answerKey("Guinea‑Bissau"), "guinea bissau");
+assert.equal(catalogs.landlockedCountry.tiers.flat().length, 45);
+for (const val of [
+  "Czech Republic",
+  "Kazakhstan",
+  "Azerbaijan",
+  "Holy See",
+  "Kosovo",
+  "Laos",
+])
+  assert(categoryAnswer("landlockedCountry", val), val);
+for (const val of ["France", "Iran", "Bosnia and Herzegovina", "Japan", "DRC"])
+  assert.equal(categoryAnswer("landlockedCountry", val), undefined, val);
+assert.deepEqual(
+  categoryAnswer("landlockedCountry", "Swaziland"),
+  categoryAnswer("landlockedCountry", "Eswatini"),
+);
+assert.equal(categoryAnswer("animalB", "dog"), undefined);
+assert.equal(categoryAnswer("animalB", "rabbit"), undefined);
+assert.equal(categoryAnswer("animalB", "bunnies")?.word, "bunny");
+assert.equal(categoryAnswer("twoWordSport", "football"), undefined);
+assert.equal(
+  categoryAnswer("twoWordSport", "association football")?.word,
+  "association football",
+);
+for (const [topic, parent, name] of [
+  ["animalB", "animal", "bison"],
+  ["landlockedCountry", "country", "Nepal"],
+] as const) {
+  assert.notEqual(
+    categoryAnswer(topic, name)!.tier,
+    categoryAnswer(parent, name)!.tier,
+  );
+}
+assert(
+  categoryAnswer("animalB", "bear")!.tier <
+    categoryAnswer("animalB", "binturong")!.tier,
+);
+assert(
+  categoryAnswer("landlockedCountry", "Switzerland")!.tier <
+    categoryAnswer("landlockedCountry", "Eswatini")!.tier,
+);
+const firstPack = data("vaults/0");
+assert.equal(readBanks(firstPack, 3)[0].get("thatch"), 2);
+assert.equal(readBanks(firstPack)[0].get("thatch"), 1);
+
+console.log(
+  "Verified 14 mixed daily runs, 16 categories, every clue and alias, prompt-relative payouts and legacy word banks.",
+);
