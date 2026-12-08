@@ -1019,3 +1019,18 @@ body {
 .site-footer { gap: 4px 18px; flex-wrap: wrap; }
 .site-footer a[aria-current] { font-weight: 700; }
 a:focus-visible, summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+.display-ad {
+  display: block;
+  margin: 48px auto;
+  text-align: center;
+}
+.display-ad > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font: 12px/1.5 DM, sans-serif;
+}
+.display-ad:has(ins[data-ad-status="unfilled"]) {
+  display: none;
+}

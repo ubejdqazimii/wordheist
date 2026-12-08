@@ -2,6 +2,12 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 const site = "https://www.wordheist.fun";
+// Public IDs from the publisher's AdSense account. The publisher alone enables site verification.
+const adClient = process.env.ADSENSE_CLIENT?.trim();
+const adSlot = process.env.ADSENSE_SLOT?.trim();
+if (adClient && !/^ca-pub-\d{16}$/.test(adClient)) throw new Error("Invalid ADSENSE_CLIENT");
+if (adSlot && (!adClient || !/^\d{10}$/.test(adSlot))) throw new Error("Invalid AdSense display unit");
+
 const pages = [
   {
     path: "/", link: "Play Word Heist",
@@ -22,6 +28,11 @@ const pages = [
     path: "/rarity-scoring/", link: "How rarity pays",
     title: "How Word Heist Scores Rare Answers – Vault Payouts Explained",
     description: "See why the same answer can earn different amounts in two vaults. Explore real payouts, tied ranks and the rarity numbers in your haul ledger.",
+  },
+  {
+    path: "/privacy/", link: "Privacy",
+    title: "Privacy & Advertising – Word Heist",
+    description: "How Word Heist saves your progress, counts visits and uses Google advertising services.",
   },
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -55,8 +66,16 @@ export default defineConfig({
           isPartOf: { "@type": "WebSite", name: "Word Heist", url: site + "/" },
         };
         const links = pages.map(p => `<a href="${p.path}"${p === page ? ' aria-current="page"' : ""}>${p.link}</a>`).join("\n");
+        const showAds = adClient && adSlot && page.path !== "/privacy/";
+        const ad = showAds ? `<aside class="display-ad" aria-label="Advertisement">
+          <span>Advertisement</span>
+          <ins class="adsbygoogle" style="display:block" data-ad-client="${adClient}" data-ad-slot="${adSlot}" data-ad-format="auto" data-full-width-responsive="true"></ins>
+          <script>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+        </aside>` : "";
         return html.replace("<!-- page-head -->", `
           <title>${title}</title>
+          ${adClient ? `<meta name="google-adsense-account" content="${adClient}">` : ""}
+          ${showAds ? `<script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adClient}"></script>` : ""}
           <meta name="description" content="${description}">
           <link rel="canonical" href="${canonical}">
           <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -70,12 +89,15 @@ export default defineConfig({
           <meta name="twitter:card" content="summary_large_image">
           <script type="application/ld+json">${JSON.stringify(structured)}</script>`)
           .replace("<!-- guide-header -->", '<header class="guide-head"><a href="/">Word Heist<span>.</span></a><a href="/">Play today’s heist →</a></header>')
-          .replace("<!-- site-footer -->", `<div class="sheet"><footer class="site-footer"><span>The Puzzle Press</span><nav aria-label="Word Heist pages">${links}</nav></footer></div>`);
+          .replace("<!-- site-footer -->", `<div class="sheet">${ad}<footer class="site-footer"><span>The Puzzle Press</span><nav aria-label="Word Heist pages">${links}</nav></footer></div>`);
       },
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap });
       this.emitFile({ type: "asset", fileName: "robots.txt", source: robots });
+      if (adClient) {
+        this.emitFile({ type: "asset", fileName: "ads.txt", source: `google.com, ${adClient.slice(3)}, DIRECT, f08c47fec0942fa0\n` });
+      }
     },
   }],
 });
