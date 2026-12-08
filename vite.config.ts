@@ -1,7 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
 
 const site = "https://www.wordheist.fun";
+const playerStats = new URL("https://vercel.com/ubejd/wordheist/analytics");
+playerStats.searchParams.set("environment", "production");
+playerStats.searchParams.set("filter", JSON.stringify({ path: { values: ["/play"], operator: "eq" } }));
 // Public IDs from the publisher's AdSense account. The publisher alone enables site verification.
 const adClient = process.env.ADSENSE_CLIENT?.trim() ?? "ca-pub-7310786531442805";
 // Keep live ad requests out of local development and preview deployments.
@@ -45,15 +49,17 @@ const robots = `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`;
 const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 
 export default defineConfig({
-  base: "./",
+  base: "/",
   appType: "mpa",
-  build: { rolldownOptions: { input: pages.map(page => "." + page.path + "index.html") } },
+  build: { rolldownOptions: { input: [...pages.map(page => "." + page.path + "index.html"), "./play/index.html"] } },
   plugins: [react(), {
     name: "word-heist-pages",
     transformIndexHtml: {
       order: "pre",
       handler(html, ctx) {
-        const page = pages.find(p => p.path + "index.html" === ctx.path || p.path === ctx.path);
+        const playing = ctx.path === "/play/" || ctx.path === "/play/index.html";
+        if (playing) html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+        const page = playing ? pages[0] : pages.find(p => p.path + "index.html" === ctx.path || p.path === ctx.path);
         if (!page) return html;
         const canonical = site + page.path;
         const title = escape(page.title);
@@ -76,6 +82,7 @@ export default defineConfig({
         </aside>` : "";
         return html.replace("<!-- page-head -->", `
           <title>${title}</title>
+          ${playing ? '<meta name="robots" content="noindex, follow">' : ""}
           ${adClient ? `<meta name="google-adsense-account" content="${adClient}">` : ""}
           ${showAds ? `<script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adClient}"></script>` : ""}
           <meta name="description" content="${description}">
@@ -91,7 +98,7 @@ export default defineConfig({
           <meta name="twitter:card" content="summary_large_image">
           <script type="application/ld+json">${JSON.stringify(structured)}</script>`)
           .replace("<!-- guide-header -->", '<header class="guide-head"><a href="/">Word Heist<span>.</span></a><a href="/">Play today’s heist →</a></header>')
-          .replace("<!-- site-footer -->", `<div class="sheet">${ad}<footer class="site-footer"><span>The Puzzle Press</span><nav aria-label="Word Heist pages">${links}</nav></footer></div>`);
+          .replace("<!-- site-footer -->", `<div class="sheet">${ad}<footer class="site-footer"><span>The Puzzle Press</span><nav aria-label="Word Heist pages">${links}<a href="${escape(playerStats.href)}" rel="nofollow" aria-label="Owner login for player statistics">Owner login</a></nav></footer></div>`);
       },
     },
     generateBundle() {

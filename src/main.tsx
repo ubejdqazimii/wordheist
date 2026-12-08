@@ -397,6 +397,15 @@ function Game({
   const { answers, clues, receipt } = page;
   const waitingToStart = answers.length === 0 && page.deadline === null;
   const done = answers.length === vaults.length;
+  const viewPath = waitingToStart || done ? "/" : "/play";
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const pathname = viewPath === "/" ? "/" : "/play/";
+    if (url.pathname !== pathname) {
+      url.pathname = pathname;
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, [viewPath]);
   const index = Math.min(answers.length - Number(receipt), vaults.length - 1);
   const vault = vaults[index];
   const current = answers[index];
@@ -524,6 +533,7 @@ function Game({
   return (
     <>
       <main className="layout">
+        <Analytics route={viewPath} path={viewPath} />
         <article className="board">
           <div className="board-head">
             <h2>
@@ -775,9 +785,4 @@ function Game({
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <>
-    <App />
-    <Analytics />
-  </>,
-);
+createRoot(document.getElementById("root")!).render(<App />);
