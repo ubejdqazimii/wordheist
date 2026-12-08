@@ -5,7 +5,7 @@ import fruit from "./data/categories/fruit.json" with { type: "json" };
 import instrument from "./data/categories/instrument.json" with { type: "json" };
 import sport from "./data/categories/sport.json" with { type: "json" };
 import specialties from "./data/categories/specialties.json" with { type: "json" };
-import type { Topic } from "./puzzles.ts";
+import type { Topic, NameFilter } from "./puzzles.ts";
 import type { Answer } from "./game.ts";
 
 export function answerKey(value: string) {
@@ -65,21 +65,49 @@ export const catalogs = {
     (name) => name.trim().split(/\s+/).length === 2,
   ),
 };
-const banks = new Map<Topic, Map<string, Answer>>();
-for (const topic of Object.keys(catalogs) as Topic[]) {
+type Catalog = { tiers: string[][] };
+const variants = new Map<string, Catalog>();
+function fitsNameFilter(name: string, filter: NameFilter) {
+  const key = answerKey(name);
+  const letters = filter.letters.toLowerCase();
+  if (filter.rule === "starts") return key.startsWith(letters);
+  if (filter.rule === "ends") return key.endsWith(letters);
+  return key.includes(letters);
+}
+export function categoryCatalog(topic: Topic, filter?: NameFilter): Catalog {
+  if (!filter) return catalogs[topic];
+  const key = [topic, filter.rule, filter.letters].join("/");
+  const cached = variants.get(key);
+  if (cached) return cached;
+  const catalog = rankedSubset(catalogs[topic], (name) =>
+    fitsNameFilter(name, filter),
+  );
+  variants.set(key, catalog);
+  return catalog;
+}
+const banks = new WeakMap<Catalog, Map<string, Answer>>();
+function answerBank(catalog: Catalog) {
+  const cached = banks.get(catalog);
+  if (cached) return cached;
   const bank = new Map<string, Answer>();
-  catalogs[topic].tiers.forEach((entries, tier) => {
+  catalog.tiers.forEach((entries, tier) => {
     for (const entry of entries) {
       const names = entry.split("|");
       const answer = { word: names[0], tier };
       for (const name of names) bank.set(answerKey(name), answer);
     }
   });
-  banks.set(topic, bank);
+  banks.set(catalog, bank);
+  return bank;
 }
-export function categoryAnswer(topic: Topic, input: string) {
+export function categoryAnswer(
+  topic: Topic,
+  input: string,
+  filter?: NameFilter,
+) {
   const key = answerKey(input).replace(/^(?:a|an|the) /, "");
-  const bank = banks.get(topic)!;
+  if (filter && !fitsNameFilter(key, filter)) return undefined;
+  const bank = answerBank(categoryCatalog(topic, filter));
   return (
     bank.get(key) ??
     (topic === "country" ||

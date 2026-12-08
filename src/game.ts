@@ -1,6 +1,7 @@
 import { answerKey, categoryAnswer } from "./categories.ts";
 import {
   heists,
+  dailyRun,
   letterHeists,
   matches,
   ruleText,
@@ -52,15 +53,15 @@ export function appraise(
   input: string,
   vault: Vault,
   bank: Bank,
-  previous: Answer[],
+  previous: (Answer | null)[],
 ): Answer | string {
   if (vault.rule === "category") {
-    const result = categoryAnswer(vault.topic, input);
+    const result = categoryAnswer(vault.topic, input, vault.filter);
     if (!result)
       return input.trim()
         ? "That answer isn’t in this vault’s list. Try another name."
         : "Enter a name that fits the category.";
-    if (previous.some((a) => answerKey(a.word) === answerKey(result.word)))
+    if (previous.some((a) => a && answerKey(a.word) === answerKey(result.word)))
       return "You already banked that answer. Try a different one.";
     return result;
   }
@@ -78,7 +79,7 @@ export function appraise(
   const tier = bank.get(word);
   if (tier === undefined)
     return "“" + word + "” isn’t in the vault dictionary. Try another word.";
-  if (previous.some((a) => answerKey(a.word) === word))
+  if (previous.some((a) => a && answerKey(a.word) === word))
     return "You already banked that word. Try a different one.";
   return { word, tier };
 }
@@ -91,6 +92,6 @@ export function edition(date: Date) {
     day,
     number: String(Math.max(1, offset + 12)).padStart(3, "0"),
     pack,
-    vaults: heists[pack],
+    vaults: dailyRun(offset, pack),
   };
 }

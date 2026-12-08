@@ -2,14 +2,16 @@ import legacyPayouts from "./data/categories/legacy-payouts.json" with { type: "
 import { appraise, type Answer, type Bank } from "./game.ts";
 import type { Vault } from "./puzzles.ts";
 export type RecordPage = {
-  answers: Answer[];
+  answers: (Answer | null)[];
+  deadline: number | null;
   clues: number[];
   draft: string;
   receipt: boolean;
 };
 const previousTiers: Record<string, Record<string, number>> = legacyPayouts;
+export const ROUND_MS = 30_000;
 const oldKey = (day: number) => "word-heist:vaults:v1:" + day;
-export const saveKey = (day: number) => "word-heist:vaults:v4:" + day;
+export const saveKey = (day: number) => "word-heist:vaults:v5:" + day;
 function legacyRun(day: number) {
   return (
     localStorage.getItem("word-heist:vaults:v3:" + day) ??
@@ -19,13 +21,20 @@ function legacyRun(day: number) {
 }
 function savedRun(day: number) {
   return JSON.parse(
-    localStorage.getItem(saveKey(day)) ?? legacyRun(day) ?? "null",
+    localStorage.getItem(saveKey(day)) ??
+      localStorage.getItem("word-heist:vaults:v4:" + day) ??
+      legacyRun(day) ??
+      "null",
   );
 }
 // Keep banked rounds and a started draft or clue valid across the format change.
-export type SaveFormat = { originalRounds: number; previousRounds: number };
+export type SaveFormat = {
+  legacySchedule: boolean;
+  originalRounds: number;
+  previousRounds: number;
+};
 export function savedFormat(day: number): SaveFormat {
-  const fresh = { originalRounds: 0, previousRounds: 0 };
+  const fresh = { legacySchedule: false, originalRounds: 0, previousRounds: 0 };
   try {
     const save = savedRun(day);
     if (!save) return fresh;
@@ -38,6 +47,7 @@ export function savedFormat(day: number): SaveFormat {
         ? Math.max(0, Math.min(3, n))
         : startedRounds;
     return {
+      legacySchedule: save.legacySchedule ?? true,
       originalRounds: count(save.originalRounds),
       previousRounds: count(save.previousRounds),
     };
@@ -52,6 +62,7 @@ export function readPage(
 ): RecordPage {
   const page: RecordPage = {
     answers: [],
+    deadline: null,
     clues: [],
     draft: "",
     receipt: false,
@@ -63,6 +74,10 @@ export function readPage(
       ? saved.words.slice(0, vaults.length)
       : []) {
       const i = page.answers.length;
+      if (word === null && saved.legacySchedule !== undefined) {
+        page.answers.push(null);
+        continue;
+      }
       if (typeof word !== "string") break;
       const result = appraise(word, vaults[i], banks[i], page.answers);
       if (typeof result === "string") break;
@@ -78,6 +93,13 @@ export function readPage(
           : result,
       );
     }
+    if (
+      !saved.receipt &&
+      page.answers.length < vaults.length &&
+      Number.isSafeInteger(saved.deadline) &&
+      saved.deadline > 0
+    )
+      page.deadline = saved.deadline;
     page.clues = Array.from(
       new Set<number>(
         (Array.isArray(saved.clues) ? saved.clues : []).filter(
@@ -115,8 +137,9 @@ export function persist(
     JSON.stringify({
       ...format,
       roundCount,
-      tiers: page.answers.map((answer) => answer.tier),
-      words: page.answers.map((a) => a.word),
+      deadline: page.deadline,
+      tiers: page.answers.map((answer) => answer?.tier ?? null),
+      words: page.answers.map((a) => a?.word ?? null),
       clues: page.clues,
       draft: page.draft,
       receipt: page.receipt,
@@ -131,13 +154,27 @@ export function streak(day: number, complete: boolean) {
       const classic = JSON.parse(
         localStorage.getItem("word-heist:v1:" + d) || "null",
       );
-      if (vaults?.words?.length === (vaults?.roundCount ?? 3)) {
+      if (
+        vaults?.words?.length === (vaults?.roundCount ?? 3) &&
+        vaults.words.every((word: unknown) => typeof word === "string")
+      ) {
         count++;
         continue;
       }
       // A player who finished the old edition already earned credit for that date.
+      const v4 = JSON.parse(
+        localStorage.getItem("word-heist:vaults:v4:" + d) ?? "null",
+      );
+      if (v4?.words?.length === 7) {
+        count++;
+        continue;
+      }
       const earlier = JSON.parse(legacyRun(d) ?? "null");
-      if (earlier?.words?.length !== 3 && classic?.steals?.length !== 2) break;
+      if (
+        earlier?.words?.length !== (earlier?.roundCount ?? 3) &&
+        classic?.steals?.length !== 2
+      )
+        break;
       count++;
     }
   } catch {

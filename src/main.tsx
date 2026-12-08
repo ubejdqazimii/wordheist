@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, useMemo, type FormEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useMemo,
+  type FormEvent,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowRight,
@@ -14,6 +21,7 @@ import {
   Cherry,
   Music2,
   Trophy,
+  Timer,
   Bird,
   Snowflake,
   Citrus,
@@ -32,12 +40,20 @@ import {
   money,
   banksForRun,
   tiers,
+  type Answer,
   type Bank,
   type BankFile,
 } from "./game";
-import { ruleText, topics, runForSave, type Vault } from "./puzzles";
+import {
+  ruleText,
+  topics,
+  categoryPrompt,
+  runForSave,
+  type Vault,
+} from "./puzzles";
 import {
   savedFormat,
+  ROUND_MS,
   type SaveFormat,
   persist,
   readPage,
@@ -45,7 +61,7 @@ import {
   streak,
   type RecordPage,
 } from "./saves";
-import { catalogs } from "./categories";
+import { categoryCatalog } from "./categories";
 import "./style.css";
 
 const categoryIcons = {
@@ -70,17 +86,30 @@ const files = import.meta.glob<{ default: BankFile }>("./data/vaults/*.json");
 function App() {
   const [date, setDate] = useState(() => new Date());
   useEffect(() => {
-    const tick = () => setDate(new Date());
-    const timer = setInterval(tick, 15000);
+    const tick = () => {
+      const now = new Date();
+      setDate((previous) =>
+        previous.toDateString() === now.toDateString() ? previous : now,
+      );
+    };
+    const midnight = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate() + 1,
+    );
+    const timer = setTimeout(
+      tick,
+      Math.max(0, midnight.getTime() - Date.now()),
+    );
     window.addEventListener("focus", tick);
     document.addEventListener("visibilitychange", tick);
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       window.removeEventListener("focus", tick);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, []);
-  const issue = edition(date);
+  }, [date]);
+  const issue = useMemo(() => edition(date), [date]);
   return <Edition key={issue.day} date={date} issue={issue} />;
 }
 function Edition({
@@ -92,8 +121,11 @@ function Edition({
 }) {
   const [format] = useState(() => savedFormat(issue.day));
   const vaults = useMemo(
-    () => runForSave(issue.pack, format.originalRounds, format.previousRounds),
-    [issue.pack, format],
+    () =>
+      format.legacySchedule
+        ? runForSave(issue.pack, format.originalRounds, format.previousRounds)
+        : issue.vaults,
+    [issue, format],
   );
   const [banks, setBanks] = useState<Bank[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -199,11 +231,13 @@ function Edition({
           </li>
           <li>
             Press <b>Crack vault</b> to bank it. Your first valid answer locks
-            in. An invalid guess gets another try.
+            in. You have 30 seconds from the moment the question opens. You can
+            retry while the clock is running.
           </li>
           <li>
-            Open all seven vaults to finish the daily heist. Use a different
-            answer for each vault.
+            When time runs out, that vault closes for $0. Press Next vault when
+            you’re ready for the next clock to start. Crack all seven to earn a
+            streak day.
           </li>
         </ol>
         <h3>How rarity pays</h3>
@@ -216,8 +250,8 @@ function Edition({
           also fit the prompt.
         </p>
         <p>
-          A clue points to one possible answer. Finish without clues for a{" "}
-          <b>Clean Getaway</b>.
+          A clue points to one possible answer. Crack all seven without clues
+          for a <b>Clean Getaway</b>.
         </p>
         <a
           className="credit"
@@ -245,13 +279,13 @@ function Edition({
 function Prompt({ vault }: { vault: Vault }) {
   if (vault.rule === "category") {
     const Icon = categoryIcons[vault.topic];
-    const { prompt, tip } = topics[vault.topic];
+    const { tip } = topics[vault.topic];
     return (
       <div className="category-prompt">
         <div className="category-seal" aria-hidden="true">
           <Icon size={32} strokeWidth={1.6} />
         </div>
-        <h2 id="prompt">{prompt}</h2>
+        <h2 id="prompt">{categoryPrompt(vault)}</h2>
         <p>{tip}</p>
       </div>
     );
@@ -290,7 +324,17 @@ function Game({
 }) {
   const { day, number } = issue;
 
-  const [page, setPage] = useState(() => readPage(day, vaults, banks));
+  const stored = useRef<string | null>(null);
+  function load() {
+    try {
+      stored.current = localStorage.getItem(saveKey(day));
+    } catch {
+      /* Storage is optional. */
+    }
+    return readPage(day, vaults, banks);
+  }
+  const [page, setPage] = useState(load);
+  const [seconds, setSeconds] = useState(ROUND_MS / 1000);
   const [notice, setNotice] = useState("");
   const [shareStatus, setShareStatus] = useState("");
   const [saveError, setSaveError] = useState(false);
@@ -303,27 +347,36 @@ function Game({
   const current = answers[index];
   const poolSize =
     vault.rule === "category"
-      ? catalogs[vault.topic].tiers.reduce(
+      ? categoryCatalog(vault.topic, vault.filter).tiers.reduce(
           (count, entries) => count + entries.length,
           0,
         )
       : banks[index].size;
-  const total = answers.reduce((sum, a) => sum + tiers[a.tier].cash, 0);
+  const cracked = answers.filter((a) => a !== null).length;
+  const total = answers.reduce(
+    (sum, a) => sum + (a ? tiers[a.tier].cash : 0),
+    0,
+  );
   const clueUsed = clues.includes(index);
   const progress = String(index + 1).padStart(2, "0");
   function save(p: RecordPage) {
-    setPage(p);
     try {
+      if (stored.current !== localStorage.getItem(saveKey(day))) {
+        setPage(load());
+        return;
+      }
       persist(day, p, format, vaults.length);
+      stored.current = localStorage.getItem(saveKey(day));
       setSaveError(false);
     } catch {
       setSaveError(true);
     }
+    setPage(p);
   }
   useEffect(() => {
     const sync = (e: StorageEvent) => {
       if (e.key === null || e.key === saveKey(day)) {
-        setPage(readPage(day, vaults, banks));
+        setPage(load());
         setNotice("");
         setShareStatus("");
       }
@@ -331,18 +384,11 @@ function Game({
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, [day, vaults, banks]);
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (receipt || done) return;
-    const result = appraise(page.draft, vault, banks[index], answers);
-    if (typeof result === "string") {
-      setNotice(result);
-      input.current?.focus();
-      return;
-    }
+  function finishRound(result: Answer | null) {
     save({
       ...page,
       answers: [...answers, result],
+      deadline: null,
       draft: "",
       receipt: answers.length + 1 < vaults.length,
     });
@@ -350,8 +396,47 @@ function Game({
     setShareStatus("");
     requestAnimationFrame(() => next.current?.focus({ preventScroll: true }));
   }
+  function expired() {
+    if (page.deadline === null || Date.now() < page.deadline) return false;
+    finishRound(null);
+    return true;
+  }
+  const tick = useEffectEvent(() => {
+    if (done || receipt) return;
+    const time = Date.now();
+    if (page.deadline === null) {
+      if (!document.hidden) save({ ...page, deadline: time + ROUND_MS });
+      return;
+    }
+    setSeconds(Math.max(0, Math.ceil((page.deadline - time) / 1000)));
+    expired();
+  });
+  useEffect(() => {
+    if (done || receipt) return;
+    tick();
+    const timer = window.setInterval(tick, 200);
+    window.addEventListener("focus", tick);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", tick);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [done, receipt, index, page.deadline]);
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (receipt || done || expired()) return;
+    const result = appraise(page.draft, vault, banks[index], answers);
+    if (typeof result === "string") {
+      setNotice(result);
+      input.current?.focus();
+      return;
+    }
+    finishRound(result);
+  }
   function advance() {
-    save({ ...page, receipt: false });
+    setSeconds(ROUND_MS / 1000);
+    save({ ...page, receipt: false, deadline: Date.now() + ROUND_MS });
     setNotice("");
     requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
   }
@@ -360,7 +445,7 @@ function Game({
       "Word Heist #" +
       number +
       " 🥷 " +
-      answers.length +
+      cracked +
       "/" +
       vaults.length +
       " vaults · " +
@@ -400,32 +485,56 @@ function Game({
             <div className="receipt" key={"receipt" + index}>
               <div className="folio mono">
                 <span />
-                {done ? "CASE CLOSED" : "VAULT " + progress + " OPENED"}
+                {done
+                  ? "CASE CLOSED"
+                  : "VAULT " + progress + (current ? " OPENED" : " CLOSED")}
                 <span />
               </div>
               <div className="seal">
-                {done ? <Coins size={38} /> : <UnlockKeyhole size={36} />}
+                {done ? (
+                  <Coins size={38} />
+                ) : current ? (
+                  <UnlockKeyhole size={36} />
+                ) : (
+                  <Timer size={36} />
+                )}
               </div>
               <h2>
                 {done
-                  ? clues.length
+                  ? clues.length || cracked < vaults.length
                     ? "Heist complete!"
                     : "Clean Getaway!"
-                  : "Vault cracked."}
+                  : current
+                    ? "Vault cracked."
+                    : "Time’s up!"}
               </h2>
               <p className="result-word">
-                <strong>{current.word}</strong> earned{" "}
-                {money(tiers[current.tier].cash)}.
+                {current ? (
+                  <>
+                    <strong>{current.word}</strong> earned{" "}
+                    {money(tiers[current.tier].cash)}.
+                  </>
+                ) : (
+                  "Time ran out. This vault closed for $0."
+                )}
+                {done && (
+                  <>
+                    {" "}
+                    You cracked {cracked} of {vaults.length} vaults.
+                  </>
+                )}
               </p>
               <div className="payout-result">
                 <span className="mono">
                   {done
                     ? "TOTAL HAUL"
-                    : tiers[current.tier].name.toUpperCase() + " FIND"}
+                    : current
+                      ? tiers[current.tier].name.toUpperCase() + " FIND"
+                      : "TIMED OUT"}
                 </span>
                 <b>
                   {done ? "" : "+"}
-                  {money(done ? total : tiers[current.tier].cash)}
+                  {money(done ? total : current ? tiers[current.tier].cash : 0)}
                 </b>
               </div>
               {done ? (
@@ -445,6 +554,15 @@ function Game({
                   <span /> VAULT {progress} OF{" "}
                   {String(vaults.length).padStart(2, "0")} <span />
                 </div>
+                <div
+                  role="timer"
+                  aria-label="Time remaining"
+                  className={
+                    "vault-timer mono" + (seconds <= 10 ? " urgent" : "")
+                  }
+                >
+                  <Timer size={16} aria-hidden="true" /> <span>{seconds}s</span>
+                </div>
                 <Prompt vault={vault} />
               </div>
               <form className="entry" onSubmit={submit}>
@@ -457,6 +575,7 @@ function Game({
                     className="hint"
                     disabled={clueUsed}
                     onClick={() => {
+                      if (expired()) return;
                       save({ ...page, clues: [...clues, index] });
                       setShareStatus("");
                     }}
@@ -484,6 +603,7 @@ function Game({
                   aria-invalid={!!notice}
                   value={page.draft}
                   onChange={(e) => {
+                    if (expired()) return;
                     save({ ...page, draft: e.target.value });
                     setNotice("");
                   }}
@@ -519,11 +639,21 @@ function Game({
                 return (
                   <li
                     key={i}
-                    className={a ? "banked" : i === index ? "active" : ""}
+                    className={
+                      a
+                        ? "banked"
+                        : a === null
+                          ? "missed"
+                          : i === index
+                            ? "active"
+                            : ""
+                    }
                   >
                     <span className="ledger-icon">
                       {a ? (
                         <Check size={15} />
+                      ) : a === null ? (
+                        <Timer size={15} />
                       ) : i === index ? (
                         <KeyRound size={15} />
                       ) : (
@@ -533,13 +663,16 @@ function Game({
                     <div>
                       <span className="mono">VAULT 0{i + 1}</span>
                       {a && <b>{a.word}</b>}
+                      {a === null && <b>Timed out</b>}
                     </div>
                     <span className="ledger-amount">
                       {a
                         ? "+" + money(tiers[a.tier].cash)
-                        : i === index
-                          ? "In play"
-                          : "Locked"}
+                        : a === null
+                          ? "$0"
+                          : i === index
+                            ? "In play"
+                            : "Locked"}
                     </span>
                   </li>
                 );
@@ -547,7 +680,8 @@ function Game({
             </ol>
             <div className="stats">
               <span>
-                <Flame size={16} /> {streak(day, done)}-day streak
+                <Flame size={16} /> {streak(day, cracked === vaults.length)}-day
+                streak
               </span>
               <button onClick={share}>
                 <Share2 size={15} />{" "}

@@ -9,12 +9,18 @@ import {
 } from "../src/game.ts";
 import {
   heists,
+  categoryPrompt,
   letterHeists,
   matches,
   topics,
   type Topic,
 } from "../src/puzzles.ts";
-import { categoryAnswer, answerKey, catalogs } from "../src/categories.ts";
+import {
+  categoryAnswer,
+  categoryCatalog,
+  answerKey,
+  catalogs,
+} from "../src/categories.ts";
 const data = (name: string) =>
   JSON.parse(
     readFileSync(
@@ -177,6 +183,41 @@ const firstPack = data("vaults/0");
 assert.equal(readBanks(firstPack, 3)[0].get("thatch"), 2);
 assert.equal(readBanks(firstPack)[0].get("thatch"), 1);
 
+const editions = new Set<string>();
+let yesterday = new Set<string>();
+const checked = new Set<string>();
+for (let offset = 0; offset < 3653; offset++) {
+  const morning = edition(new Date(2026, 11, 8 + offset, 0, 1));
+  const evening = edition(new Date(2026, 11, 8 + offset, 23, 59));
+  assert.deepEqual(morning.vaults, evening.vaults);
+  const prompts = morning.vaults.map((v) =>
+    v.rule === "category" ? categoryPrompt(v) : v.rule + v.letters,
+  );
+  assert.equal(new Set(prompts).size, 7);
+  assert(
+    prompts.every((prompt) => !yesterday.has(prompt)),
+    "Consecutive repeat on day " + offset,
+  );
+  yesterday = new Set(prompts);
+  const set = prompts.sort().join("|");
+  assert(!editions.has(set), "Repeated set on day " + offset);
+  editions.add(set);
+  assert.equal(new Set(morning.vaults.map((v) => v.clueAnswer)).size, 7);
+  for (const v of morning.vaults) {
+    if (v.rule !== "category" || checked.has(categoryPrompt(v))) continue;
+    const catalog = categoryCatalog(v.topic, v.filter);
+    assert(catalog.tiers.every((entries) => entries.length > 0));
+    assert(categoryAnswer(v.topic, v.clueAnswer, v.filter), v.clueAnswer);
+    checked.add(categoryPrompt(v));
+  }
+}
+assert.equal(
+  categoryAnswer("animal", "ferrets", { rule: "ends", letters: "T" }),
+  undefined,
+);
+console.log(
+  "Verified ten years of daily editions with seven distinct questions, no consecutive repeats and valid category clues.",
+);
 console.log(
   "Verified 14 seven-vault daily runs, 16 categories, every clue and alias, prompt-relative payouts and legacy word banks.",
 );

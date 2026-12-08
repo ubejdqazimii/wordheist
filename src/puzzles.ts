@@ -164,7 +164,12 @@ export const topics = {
   },
 } as const;
 export type Topic = keyof typeof topics;
+export type NameFilter = {
+  rule: "starts" | "ends" | "contains";
+  letters: string;
+};
 export type CategoryVault = {
+  filter?: NameFilter;
   rule: "category";
   topic: Topic;
   clue: string;
@@ -412,4 +417,303 @@ export function runForSave(pack: number, original: number, previous: number) {
     run[5] = examples.find((v) => !played.has(v.topic))!;
   }
   return run;
+}
+
+// Each subject has its own sequence. Their different lengths keep editions
+// changing when the fourteen spelling dictionaries come around again.
+function filtered(
+  topic: Topic,
+  rule: NameFilter["rule"],
+  letters: string,
+  answer: string,
+  clue: string,
+): CategoryVault {
+  return { ...category(topic, answer, clue), filter: { rule, letters } };
+}
+const subjects: CategoryVault[][] = [
+  [
+    example("animal", 0),
+    filtered(
+      "animal",
+      "starts",
+      "M",
+      "meerkat",
+      "One of these may stand guard while its mob forages.",
+    ),
+    example("birdS", 0),
+    filtered(
+      "animal",
+      "ends",
+      "T",
+      "ferret",
+      "A long-bodied relative of the weasel, often kept as a pet.",
+    ),
+    example("animalB", 0),
+    filtered(
+      "animal",
+      "starts",
+      "C",
+      "cheetah",
+      "The fastest land mammal over a short sprint.",
+    ),
+    example("bird", 0),
+    filtered(
+      "animal",
+      "contains",
+      "OO",
+      "raccoon",
+      "Its dark eye markings look like a burglar’s mask.",
+    ),
+    filtered(
+      "bird",
+      "starts",
+      "P",
+      "puffin",
+      "A seabird nicknamed the clown of the sea.",
+    ),
+    filtered(
+      "animal",
+      "ends",
+      "A",
+      "llama",
+      "An Andean pack animal with long ears.",
+    ),
+    filtered(
+      "animal",
+      "starts",
+      "D",
+      "dolphin",
+      "This marine mammal uses clicks for echolocation.",
+    ),
+  ],
+  [
+    example("country", 0),
+    filtered("country", "ends", "A", "Canada", "Ottawa is its capital."),
+    example("africanCountry", 0),
+    filtered("country", "starts", "S", "Spain", "Madrid is its capital."),
+    example("landlockedCountry", 0),
+    filtered(
+      "country",
+      "ends",
+      "N",
+      "Japan",
+      "Its four largest islands include Honshu and Hokkaido.",
+    ),
+    filtered(
+      "country",
+      "starts",
+      "M",
+      "Mexico",
+      "The Yucatán Peninsula lies partly here.",
+    ),
+    filtered(
+      "country",
+      "contains",
+      "IA",
+      "India",
+      "The Taj Mahal stands here.",
+    ),
+    filtered("country", "starts", "B", "Brazil", "Brasília is its capital."),
+    filtered("country", "ends", "D", "Iceland", "Reykjavík is its capital."),
+    filtered(
+      "country",
+      "starts",
+      "C",
+      "Chile",
+      "This long, narrow country stretches along South America’s Pacific coast.",
+    ),
+    filtered(
+      "country",
+      "contains",
+      "AN",
+      "France",
+      "The Loire and the Seine both run through it.",
+    ),
+    filtered(
+      "country",
+      "starts",
+      "A",
+      "Algeria",
+      "Africa’s largest country by area.",
+    ),
+  ],
+  [
+    example("fruit", 0),
+    filtered(
+      "fruit",
+      "ends",
+      "Y",
+      "blueberry",
+      "A small blue fruit often baked in muffins.",
+    ),
+    example("citrusFruit", 0),
+    filtered(
+      "fruit",
+      "starts",
+      "M",
+      "mango",
+      "A tropical stone fruit used in lassi.",
+    ),
+    category(
+      "fruitP",
+      "pineberry",
+      "A pale strawberry variety with red seeds.",
+    ),
+    filtered(
+      "fruit",
+      "ends",
+      "E",
+      "pineapple",
+      "This tropical fruit has a spiky crown.",
+    ),
+    filtered(
+      "fruit",
+      "contains",
+      "AN",
+      "banana",
+      "A curved fruit that grows in bunches.",
+    ),
+    filtered(
+      "fruit",
+      "starts",
+      "B",
+      "blackberry",
+      "This dark bramble fruit leaves a purple stain.",
+    ),
+    filtered(
+      "fruit",
+      "starts",
+      "C",
+      "cranberry",
+      "This tart berry is harvested in bogs.",
+    ),
+  ],
+  [
+    example("instrument", 0),
+    filtered(
+      "instrument",
+      "ends",
+      "E",
+      "flute",
+      "A woodwind often played sideways.",
+    ),
+    example("stringInstrument", 0),
+    filtered(
+      "instrument",
+      "contains",
+      "AR",
+      "harp",
+      "Pluck the strings stretched across its triangular frame.",
+    ),
+    example("instrumentB", 0),
+    filtered(
+      "instrument",
+      "starts",
+      "T",
+      "tuba",
+      "The lowest standard orchestral brass instrument.",
+    ),
+    filtered(
+      "instrument",
+      "ends",
+      "O",
+      "cello",
+      "A bowed instrument held between the knees.",
+    ),
+    filtered(
+      "instrument",
+      "starts",
+      "C",
+      "clarinet",
+      "This single-reed woodwind has a flared bell.",
+    ),
+    filtered(
+      "instrument",
+      "contains",
+      "ON",
+      "trombone",
+      "Its brass slide changes the pitch.",
+    ),
+    filtered(
+      "instrument",
+      "starts",
+      "S",
+      "sitar",
+      "This plucked Indian instrument has sympathetic strings.",
+    ),
+  ],
+  [
+    example("sport", 0),
+    filtered(
+      "sport",
+      "ends",
+      "G",
+      "fencing",
+      "Foil, épée and sabre are used in this sport.",
+    ),
+    example("winterSport", 0),
+    filtered(
+      "sport",
+      "starts",
+      "B",
+      "badminton",
+      "Players hit a shuttlecock over a net.",
+    ),
+    example("twoWordSport", 0),
+    filtered(
+      "sport",
+      "contains",
+      "BALL",
+      "volleyball",
+      "Players serve, set and spike over a net.",
+    ),
+    filtered(
+      "sport",
+      "starts",
+      "S",
+      "surfing",
+      "Athletes ride breaking waves on a board.",
+    ),
+    filtered("sport", "ends", "S", "tennis", "A rally can start with an ace."),
+  ],
+];
+
+function mod(value: number, divisor: number) {
+  return ((value % divisor) + divisor) % divisor;
+}
+export function dailyRun(offset: number, pack: number): Vault[] {
+  if (offset <= 0) return heists[pack];
+  const strides = [3, 5, 2, 3, 3];
+  const phases = [0, 2, 3, 7, 0];
+  const categories = subjects.map(
+    (pool, i) => pool[mod((offset - 1) * strides[i] + phases[i], pool.length)],
+  );
+  const skip = mod(Math.floor((offset - 1) / letterHeists.length) + pack, 3);
+  const letters = letterHeists[pack].filter((_, slot) => slot !== skip);
+  const run: Vault[] = [...categories, ...letters];
+  // A date-seeded shuffle gives all players the same question order.
+  let seed = Math.imul(offset, 2654435761) >>> 0;
+  for (let i = run.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor((seed / 4294967296) * (i + 1));
+    [run[i], run[j]] = [run[j], run[i]];
+  }
+  return run;
+}
+export function categoryPrompt(vault: CategoryVault) {
+  const base = topics[vault.topic].prompt;
+  if (!vault.filter) return base;
+  const wording = {
+    starts: "starts with",
+    ends: "ends with",
+    contains: "contains",
+  };
+  return (
+    base.slice(0, -1) +
+    " that " +
+    wording[vault.filter.rule] +
+    " " +
+    vault.filter.letters +
+    "."
+  );
 }
