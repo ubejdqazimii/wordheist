@@ -357,6 +357,59 @@ const newVaults: Record<number, Partial<Record<number, CategoryVault>>> = {
     ),
   },
 };
-export const heists = previousHeists.map((run, day) =>
+// Keep the published opening three vaults, then visit the three remaining
+// subject areas and one more spelling pattern. Each column follows the day.
+const encores: [Topic, Topic, Topic, number][] = [
+  ["fruitP", "twoWordSport", "stringInstrument", 0],
+  ["animalB", "africanCountry", "winterSport", 2],
+  ["landlockedCountry", "instrumentB", "fruit", 0],
+  ["bird", "sport", "citrusFruit", 1],
+  ["instrument", "landlockedCountry", "birdS", 2],
+  ["fruitP", "animal", "winterSport", 0],
+  ["twoWordSport", "instrumentB", "country", 1],
+  ["stringInstrument", "bird", "citrusFruit", 1],
+  ["fruit", "landlockedCountry", "sport", 2],
+  ["animalB", "stringInstrument", "africanCountry", 0],
+  ["twoWordSport", "country", "fruitP", 1],
+  ["birdS", "winterSport", "instrument", 2],
+  ["africanCountry", "citrusFruit", "animal", 0],
+  ["fruit", "instrumentB", "twoWordSport", 2],
+];
+const openingVaults = previousHeists.map((run, day) =>
   run.map((vault, slot) => newVaults[day]?.[slot] ?? vault),
 );
+const examples = [...previousHeists.flat(), ...openingVaults.flat()].filter(
+  (v): v is CategoryVault => v.rule === "category",
+);
+function example(topic: Topic, day: number) {
+  const options = examples.filter((v) => v.topic === topic);
+  return options[day % options.length];
+}
+export const heists = openingVaults.map((opening, day) => {
+  const [fourth, fifth, seventh, pattern] = encores[day];
+  return [
+    ...opening,
+    example(fourth, day),
+    example(fifth, day),
+    letterHeists[day][pattern],
+    example(seventh, day),
+  ];
+});
+
+export function runForSave(pack: number, original: number, previous: number) {
+  const run = heists[pack].map((vault, i) =>
+    i < original
+      ? letterHeists[pack][i]
+      : i < previous
+        ? previousHeists[pack][i]
+        : vault,
+  );
+  // An early all-spelling save may already have played the encore pattern.
+  if (run.slice(0, 3).includes(run[5])) {
+    const played = new Set(
+      run.filter((v) => v.rule === "category").map((v) => v.topic),
+    );
+    run[5] = examples.find((v) => !played.has(v.topic))!;
+  }
+  return run;
+}

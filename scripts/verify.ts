@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { appraise, edition, readBanks, tiers } from "../src/game.ts";
+import {
+  appraise,
+  banksForRun,
+  edition,
+  readBanks,
+  tiers,
+} from "../src/game.ts";
 import {
   heists,
   letterHeists,
@@ -21,8 +27,16 @@ const used = new Set<Topic>();
 assert(heists.length >= 14);
 for (const [i, run] of heists.entries()) {
   const banks = readBanks(data("vaults/" + i));
-  assert.equal(run.length, 3);
-  assert.equal(run.filter((p) => p.rule === "category").length, 2);
+  assert.equal(run.length, 7);
+  assert.equal(
+    new Set(
+      run.map((v) => (v.rule === "category" ? v.topic : v.rule + v.letters)),
+    ).size,
+    7,
+  );
+  const roundBanks = banksForRun(data("vaults/" + i), i, run);
+  const answers: { word: string; tier: number }[] = [];
+  assert.equal(run.filter((p) => p.rule === "category").length, 5);
   for (const [v, letter] of letterHeists[i].entries()) {
     const bank = banks[v];
     assert(bank.has(letter.clueAnswer));
@@ -30,11 +44,17 @@ for (const [i, run] of heists.entries()) {
     assert([...bank.keys()].every((word) => matches(word, letter)));
   }
   for (const [v, prompt] of run.entries()) {
-    assert.equal(
-      typeof appraise(prompt.clueAnswer.toUpperCase(), prompt, banks[v], []),
-      "object",
-      prompt.clueAnswer,
+    const answer = appraise(
+      prompt.clueAnswer.toUpperCase(),
+      prompt,
+      roundBanks[v],
+      answers,
     );
+    assert(
+      typeof answer !== "string",
+      "Day " + i + " clue " + prompt.clueAnswer,
+    );
+    answers.push(answer);
     if (prompt.rule === "category") used.add(prompt.topic);
   }
   assert.equal(edition(new Date(2026, 11, 8 + i)).pack, i);
@@ -123,7 +143,7 @@ assert.equal(
   "association football",
 );
 for (const [topic, parent, name] of [
-  ["animalB", "animal", "bison"],
+  ["animalB", "animal", "bloodhound"],
   ["landlockedCountry", "country", "Nepal"],
 ] as const) {
   assert.notEqual(
@@ -139,10 +159,24 @@ assert(
   categoryAnswer("landlockedCountry", "Switzerland")!.tier <
     categoryAnswer("landlockedCountry", "Eswatini")!.tier,
 );
+for (const [topic, answer] of [
+  ["animalB", "bloodhounds"],
+  ["birdS", "scarlet macaw"],
+  ["fruitP", "pineberry"],
+  ["winterSport", "Nordic combined"],
+  ["twoWordSport", "beach handball"],
+  ["instrumentB", "bass flute"],
+  ["stringInstrument", "charango"],
+  ["landlockedCountry", "Magyarország"],
+  ["citrusFruit", "finger lime"],
+] as const)
+  assert(categoryAnswer(topic, answer), topic + " should accept " + answer);
+assert.equal(categoryAnswer("stringInstrument", "bass flute"), undefined);
+assert.equal(categoryAnswer("animalB", "scarlet macaw"), undefined);
 const firstPack = data("vaults/0");
 assert.equal(readBanks(firstPack, 3)[0].get("thatch"), 2);
 assert.equal(readBanks(firstPack)[0].get("thatch"), 1);
 
 console.log(
-  "Verified 14 mixed daily runs, 16 categories, every clue and alias, prompt-relative payouts and legacy word banks.",
+  "Verified 14 seven-vault daily runs, 16 categories, every clue and alias, prompt-relative payouts and legacy word banks.",
 );

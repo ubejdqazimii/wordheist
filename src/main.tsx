@@ -30,18 +30,12 @@ import {
   appraise,
   edition,
   money,
-  readBanks,
+  banksForRun,
   tiers,
   type Bank,
   type BankFile,
 } from "./game";
-import {
-  ruleText,
-  topics,
-  letterHeists,
-  previousHeists,
-  type Vault,
-} from "./puzzles";
+import { ruleText, topics, runForSave, type Vault } from "./puzzles";
 import {
   savedFormat,
   type SaveFormat,
@@ -97,6 +91,10 @@ function Edition({
   issue: ReturnType<typeof edition>;
 }) {
   const [format] = useState(() => savedFormat(issue.day));
+  const vaults = useMemo(
+    () => runForSave(issue.pack, format.originalRounds, format.previousRounds),
+    [issue.pack, format],
+  );
   const [banks, setBanks] = useState<Bank[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -106,7 +104,10 @@ function Edition({
     setFailed(false);
     files["./data/vaults/" + issue.pack + ".json"]()
       .then((file) => {
-        if (active) setBanks(readBanks(file.default, format.previousRounds));
+        if (!active) return;
+        setBanks(
+          banksForRun(file.default, issue.pack, vaults, format.previousRounds),
+        );
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -114,7 +115,7 @@ function Edition({
     return () => {
       active = false;
     };
-  }, [issue.pack, attempt, format]);
+  }, [issue.pack, attempt, format, vaults]);
   return (
     <div className="sheet">
       <nav className="topline">
@@ -133,7 +134,7 @@ function Edition({
           <h1>
             Word Heist<span>.</span>
           </h1>
-          <p>Three vaults. Rarer answers. A bigger haul.</p>
+          <p>Seven vaults. Rarer answers. A bigger haul.</p>
         </div>
         <img
           className="burglar"
@@ -155,7 +156,7 @@ function Edition({
         </span>
       </div>
       {banks ? (
-        <Game issue={issue} banks={banks} format={format} />
+        <Game issue={issue} banks={banks} format={format} vaults={vaults} />
       ) : (
         <main className="loading" role="status">
           {failed ? (
@@ -201,7 +202,7 @@ function Edition({
             in. An invalid guess gets another try.
           </li>
           <li>
-            Open all three vaults to finish the daily heist. Use a different
+            Open all seven vaults to finish the daily heist. Use a different
             answer for each vault.
           </li>
         </ol>
@@ -280,24 +281,15 @@ function Game({
   issue,
   banks,
   format,
+  vaults,
 }: {
   issue: ReturnType<typeof edition>;
   banks: Bank[];
   format: SaveFormat;
+  vaults: Vault[];
 }) {
   const { day, number } = issue;
 
-  const vaults = useMemo(
-    () =>
-      issue.vaults.map((v, i) =>
-        i < format.originalRounds
-          ? letterHeists[issue.pack][i]
-          : i < format.previousRounds
-            ? previousHeists[issue.pack][i]
-            : v,
-      ),
-    [issue.vaults, issue.pack, format],
-  );
   const [page, setPage] = useState(() => readPage(day, vaults, banks));
   const [notice, setNotice] = useState("");
   const [shareStatus, setShareStatus] = useState("");
@@ -322,7 +314,7 @@ function Game({
   function save(p: RecordPage) {
     setPage(p);
     try {
-      persist(day, p, format);
+      persist(day, p, format, vaults.length);
       setSaveError(false);
     } catch {
       setSaveError(true);
@@ -450,7 +442,8 @@ function Game({
             <>
               <div className="challenge">
                 <div className="folio mono">
-                  <span /> VAULT {progress} OF 03 <span />
+                  <span /> VAULT {progress} OF{" "}
+                  {String(vaults.length).padStart(2, "0")} <span />
                 </div>
                 <Prompt vault={vault} />
               </div>

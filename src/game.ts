@@ -1,5 +1,11 @@
 import { answerKey, categoryAnswer } from "./categories.ts";
-import { heists, matches, ruleText, type Vault } from "./puzzles.ts";
+import {
+  heists,
+  letterHeists,
+  matches,
+  ruleText,
+  type Vault,
+} from "./puzzles.ts";
 export const tiers = [
   { name: "Common", cash: 100 },
   { name: "Uncommon", cash: 250 },
@@ -25,6 +31,21 @@ export function readBanks(file: BankFile, previousRounds = 0): Bank[] {
       }
     });
     return bank;
+  });
+}
+export function banksForRun(
+  file: BankFile,
+  pack: number,
+  vaults: Vault[],
+  previousRounds = 0,
+) {
+  const modern = readBanks(file);
+  const legacy = previousRounds ? readBanks(file, previousRounds) : modern;
+  const empty: Bank = new Map();
+  return vaults.map((vault, i) => {
+    if (vault.rule === "category") return empty;
+    const patterns = i < previousRounds ? legacy : modern;
+    return patterns[letterHeists[pack].indexOf(vault)];
   });
 }
 export function appraise(
