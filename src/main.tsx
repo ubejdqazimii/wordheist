@@ -225,9 +225,10 @@ function Edition({
         </div>
         <ol>
           <li>
-            Name something in the category or find a word that fits the letter
-            pattern. Category answers can be several words. Letter puzzles need
-            at least three letters.
+            Press <b>Start heist</b> to reveal the first question and start its
+            timer. Name something in the category or find a word that fits the
+            letter pattern. Category answers can be several words. Letter
+            puzzles need at least three letters.
           </li>
           <li>
             Press <b>Crack vault</b> to bank it. Your first valid answer locks
@@ -341,6 +342,7 @@ function Game({
   const input = useRef<HTMLInputElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const { answers, clues, receipt } = page;
+  const waitingToStart = answers.length === 0 && page.deadline === null;
   const done = answers.length === vaults.length;
   const index = Math.min(answers.length - Number(receipt), vaults.length - 1);
   const vault = vaults[index];
@@ -402,7 +404,7 @@ function Game({
     return true;
   }
   const tick = useEffectEvent(() => {
-    if (done || receipt) return;
+    if (waitingToStart || done || receipt) return;
     const time = Date.now();
     if (page.deadline === null) {
       if (!document.hidden) save({ ...page, deadline: time + ROUND_MS });
@@ -412,7 +414,7 @@ function Game({
     expired();
   });
   useEffect(() => {
-    if (done || receipt) return;
+    if (waitingToStart || done || receipt) return;
     tick();
     const timer = window.setInterval(tick, 200);
     window.addEventListener("focus", tick);
@@ -422,7 +424,7 @@ function Game({
       window.removeEventListener("focus", tick);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [done, receipt, index, page.deadline]);
+  }, [waitingToStart, done, receipt, index, page.deadline]);
   function submit(e: FormEvent) {
     e.preventDefault();
     if (receipt || done || expired()) return;
@@ -434,7 +436,7 @@ function Game({
     }
     finishRound(result);
   }
-  function advance() {
+  function openVault() {
     setSeconds(ROUND_MS / 1000);
     save({ ...page, receipt: false, deadline: Date.now() + ROUND_MS });
     setNotice("");
@@ -542,10 +544,24 @@ function Game({
                   <Share2 size={17} /> Share result
                 </button>
               ) : (
-                <button ref={next} className="steal" onClick={advance}>
+                <button ref={next} className="steal" onClick={openVault}>
                   Next vault <ArrowRight size={18} />
                 </button>
               )}
+            </div>
+          ) : waitingToStart ? (
+            <div className="receipt">
+              <div className="seal" aria-hidden="true">
+                <LockKeyhole size={36} />
+              </div>
+              <h2>Ready for the heist?</h2>
+              <p className="result-word">
+                Start to reveal the first question. You’ll have 30 seconds to
+                answer.
+              </p>
+              <button className="steal" onClick={openVault}>
+                Start heist <ArrowRight size={18} />
+              </button>
             </div>
           ) : (
             <>
@@ -636,6 +652,7 @@ function Game({
             <ol className="ledger">
               {vaults.map((_, i) => {
                 const a = answers[i];
+                const inPlay = !waitingToStart && i === index;
                 return (
                   <li
                     key={i}
@@ -644,7 +661,7 @@ function Game({
                         ? "banked"
                         : a === null
                           ? "missed"
-                          : i === index
+                          : inPlay
                             ? "active"
                             : ""
                     }
@@ -654,7 +671,7 @@ function Game({
                         <Check size={15} />
                       ) : a === null ? (
                         <Timer size={15} />
-                      ) : i === index ? (
+                      ) : inPlay ? (
                         <KeyRound size={15} />
                       ) : (
                         <LockKeyhole size={14} />
@@ -670,7 +687,7 @@ function Game({
                         ? "+" + money(tiers[a.tier].cash)
                         : a === null
                           ? "$0"
-                          : i === index
+                          : inPlay
                             ? "In play"
                             : "Locked"}
                     </span>
@@ -702,7 +719,7 @@ function Game({
               <Diamond size={18} />
               <h2>Payout Table</h2>
             </div>
-            {index >= format.previousRounds && (
+            {!waitingToStart && index >= format.previousRounds && (
               <p className="pool-size">
                 Rarity is ranked within this vault’s{" "}
                 {poolSize.toLocaleString("en-US")} entries.
