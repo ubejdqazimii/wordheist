@@ -860,3 +860,10 @@ aside {
 .ledger .missed .ledger-icon {
   color: var(--red);
 }
+
+.heist-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -2,6 +2,7 @@ import { answerKey, categoryAnswer } from "./categories.ts";
 import {
   heists,
   dailyRun,
+  bonusRun,
   letterHeists,
   matches,
   ruleText,
@@ -83,15 +84,20 @@ export function appraise(
     return "You already banked that word. Try a different one.";
   return { word, tier };
 }
-export function edition(date: Date) {
+export function edition(date: Date, game = 1) {
   const day =
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
   const offset = day - Date.UTC(2026, 11, 8) / 86400000;
-  const pack = ((offset % heists.length) + heists.length) % heists.length;
+  const bonus = game - 1;
+  const pack =
+    (((offset + bonus * 4) % heists.length) + heists.length) % heists.length;
   return {
     day,
-    number: String(Math.max(1, offset + 12)).padStart(3, "0"),
+    game,
+    number:
+      String(Math.max(1, offset + 12)).padStart(3, "0") +
+      (bonus ? "-B" + bonus : ""),
     pack,
-    vaults: dailyRun(offset, pack),
+    vaults: bonus ? bonusRun(offset, pack, bonus) : dailyRun(offset, pack),
   };
 }

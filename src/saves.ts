@@ -11,7 +11,36 @@ export type RecordPage = {
 const previousTiers: Record<string, Record<string, number>> = legacyPayouts;
 export const ROUND_MS = 30_000;
 const oldKey = (day: number) => "word-heist:vaults:v1:" + day;
-export const saveKey = (day: number) => "word-heist:vaults:v5:" + day;
+export const saveKey = (day: number, game = 1) =>
+  "word-heist:vaults:v5:" + day + (game === 1 ? "" : ":bonus" + (game - 1));
+
+// A daily save is first written when Start heist is pressed. Older save
+// versions count as play history too, so returning players keep their daily limit.
+export function firstPlayDay(today: number) {
+  let earliest = today;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const match = /^word-heist:(?:vaults:)?v\d+:(\d+)$/.exec(
+        localStorage.key(i) ?? "",
+      );
+      if (match) earliest = Math.min(earliest, Number(match[1]));
+    }
+  } catch {
+    /* Session play still works when storage is unavailable. */
+  }
+  return earliest;
+}
+
+export function currentHeist(day: number) {
+  try {
+    for (const game of [3, 2])
+      if (localStorage.getItem(saveKey(day, game)) !== null) return game;
+  } catch {
+    /* A fresh session starts with the daily edition. */
+  }
+  return 1;
+}
+
 function legacyRun(day: number) {
   return (
     localStorage.getItem("word-heist:vaults:v3:" + day) ??
@@ -19,7 +48,9 @@ function legacyRun(day: number) {
     localStorage.getItem(oldKey(day))
   );
 }
-function savedRun(day: number) {
+function savedRun(day: number, game = 1) {
+  if (game > 1)
+    return JSON.parse(localStorage.getItem(saveKey(day, game)) ?? "null");
   return JSON.parse(
     localStorage.getItem(saveKey(day)) ??
       localStorage.getItem("word-heist:vaults:v4:" + day) ??
@@ -33,10 +64,10 @@ export type SaveFormat = {
   originalRounds: number;
   previousRounds: number;
 };
-export function savedFormat(day: number): SaveFormat {
+export function savedFormat(day: number, game = 1): SaveFormat {
   const fresh = { legacySchedule: false, originalRounds: 0, previousRounds: 0 };
   try {
-    const save = savedRun(day);
+    const save = savedRun(day, game);
     if (!save) return fresh;
     const banked = Array.isArray(save.words) ? save.words.length : 0;
     const started =
@@ -55,20 +86,25 @@ export function savedFormat(day: number): SaveFormat {
     return fresh;
   }
 }
+function blankPage(): RecordPage {
+  return { answers: [], deadline: null, clues: [], draft: "", receipt: false };
+}
+
+export function openBonus(day: number, game: number, roundCount: number) {
+  if (localStorage.getItem(saveKey(day, game)) === null) {
+    persist(day, blankPage(), savedFormat(day, game), roundCount, game);
+  }
+}
+
 export function readPage(
   day: number,
   vaults: Vault[],
   banks: Bank[],
+  game = 1,
 ): RecordPage {
-  const page: RecordPage = {
-    answers: [],
-    deadline: null,
-    clues: [],
-    draft: "",
-    receipt: false,
-  };
+  const page = blankPage();
   try {
-    const saved = savedRun(day);
+    const saved = savedRun(day, game);
     if (!saved) return page;
     for (const word of Array.isArray(saved.words)
       ? saved.words.slice(0, vaults.length)
@@ -131,9 +167,10 @@ export function persist(
   page: RecordPage,
   format: SaveFormat,
   roundCount: number,
+  game = 1,
 ) {
   localStorage.setItem(
-    saveKey(day),
+    saveKey(day, game),
     JSON.stringify({
       ...format,
       roundCount,
@@ -146,18 +183,22 @@ export function persist(
     }),
   );
 }
+function wonHeist(day: number, game: number) {
+  const run = savedRun(day, game);
+  return (
+    run?.words?.length === (run?.roundCount ?? 3) &&
+    run.words.every((word: unknown) => typeof word === "string")
+  );
+}
 export function streak(day: number, complete: boolean) {
   let count = Number(complete);
   try {
+    if (!complete && [1, 2, 3].some((game) => wonHeist(day, game))) count = 1;
     for (let d = day - 1; ; d--) {
-      const vaults = savedRun(d);
       const classic = JSON.parse(
         localStorage.getItem("word-heist:v1:" + d) || "null",
       );
-      if (
-        vaults?.words?.length === (vaults?.roundCount ?? 3) &&
-        vaults.words.every((word: unknown) => typeof word === "string")
-      ) {
+      if ([1, 2, 3].some((game) => wonHeist(d, game))) {
         count++;
         continue;
       }

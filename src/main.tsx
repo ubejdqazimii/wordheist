@@ -53,6 +53,9 @@ import {
 } from "./puzzles";
 import {
   savedFormat,
+  firstPlayDay,
+  currentHeist,
+  openBonus,
   ROUND_MS,
   type SaveFormat,
   persist,
@@ -110,16 +113,69 @@ function App() {
     };
   }, [date]);
   const issue = useMemo(() => edition(date), [date]);
-  return <Edition key={issue.day} date={date} issue={issue} />;
+  return <Day key={issue.day} date={date} daily={issue} />;
+}
+
+function Day({
+  date,
+  daily,
+}: {
+  date: Date;
+  daily: ReturnType<typeof edition>;
+}) {
+  const { day } = daily;
+  const [limit] = useState(() => (firstPlayDay(day) === day ? 3 : 1));
+  const [game, setGame] = useState(() => (limit === 3 ? currentHeist(day) : 1));
+  const issue = useMemo(
+    () => (game === 1 ? daily : edition(date, game)),
+    [date, daily, game],
+  );
+  useEffect(() => {
+    if (limit === 1) return;
+    const sync = (e: StorageEvent) => {
+      if (
+        e.key === null ||
+        e.key === saveKey(day, 2) ||
+        e.key === saveKey(day, 3)
+      ) {
+        setGame(currentHeist(day));
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [day, limit]);
+
+  function nextHeist() {
+    if (game >= limit) return;
+    try {
+      openBonus(day, game + 1, issue.vaults.length);
+    } catch {
+      /* Keep the bonus playable in memory when storage is unavailable. */
+    }
+    setGame(game + 1);
+  }
+  return (
+    <Edition
+      key={game}
+      date={date}
+      issue={issue}
+      limit={limit}
+      nextHeist={nextHeist}
+    />
+  );
 }
 function Edition({
   date,
   issue,
+  limit,
+  nextHeist,
 }: {
   date: Date;
+  limit: number;
+  nextHeist: () => void;
   issue: ReturnType<typeof edition>;
 }) {
-  const [format] = useState(() => savedFormat(issue.day));
+  const [format] = useState(() => savedFormat(issue.day, issue.game));
   const vaults = useMemo(
     () =>
       format.legacySchedule
@@ -184,11 +240,19 @@ function Edition({
           })}
         </span>
         <span>
-          DAILY EDITION <b>№ {issue.number}</b>
+          {issue.game === 1 ? "DAILY EDITION" : "BONUS EDITION"}{" "}
+          <b>№ {issue.number}</b>
         </span>
       </div>
       {banks ? (
-        <Game issue={issue} banks={banks} format={format} vaults={vaults} />
+        <Game
+          issue={issue}
+          banks={banks}
+          format={format}
+          vaults={vaults}
+          limit={limit}
+          nextHeist={nextHeist}
+        />
       ) : (
         <main className="loading" role="status">
           {failed ? (
@@ -223,6 +287,10 @@ function Edition({
             <X size={21} />
           </button>
         </div>
+        <p>
+          Your first day has three heists. After that, one new heist opens each
+          day at local midnight.
+        </p>
         <ol>
           <li>
             Press <b>Start heist</b> to reveal the first question and start its
@@ -317,22 +385,26 @@ function Game({
   banks,
   format,
   vaults,
+  limit,
+  nextHeist,
 }: {
   issue: ReturnType<typeof edition>;
   banks: Bank[];
   format: SaveFormat;
   vaults: Vault[];
+  limit: number;
+  nextHeist: () => void;
 }) {
-  const { day, number } = issue;
+  const { day, number, game } = issue;
 
   const stored = useRef<string | null>(null);
   function load() {
     try {
-      stored.current = localStorage.getItem(saveKey(day));
+      stored.current = localStorage.getItem(saveKey(day, game));
     } catch {
       /* Storage is optional. */
     }
-    return readPage(day, vaults, banks);
+    return readPage(day, vaults, banks, game);
   }
   const [page, setPage] = useState(load);
   const [seconds, setSeconds] = useState(ROUND_MS / 1000);
@@ -363,12 +435,12 @@ function Game({
   const progress = String(index + 1).padStart(2, "0");
   function save(p: RecordPage) {
     try {
-      if (stored.current !== localStorage.getItem(saveKey(day))) {
+      if (stored.current !== localStorage.getItem(saveKey(day, game))) {
         setPage(load());
         return;
       }
-      persist(day, p, format, vaults.length);
-      stored.current = localStorage.getItem(saveKey(day));
+      persist(day, p, format, vaults.length, game);
+      stored.current = localStorage.getItem(saveKey(day, game));
       setSaveError(false);
     } catch {
       setSaveError(true);
@@ -377,7 +449,7 @@ function Game({
   }
   useEffect(() => {
     const sync = (e: StorageEvent) => {
-      if (e.key === null || e.key === saveKey(day)) {
+      if (e.key === null || e.key === saveKey(day, game)) {
         setPage(load());
         setNotice("");
         setShareStatus("");
@@ -385,7 +457,7 @@ function Game({
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
-  }, [day, vaults, banks]);
+  }, [day, game, vaults, banks]);
   function finishRound(result: Answer | null) {
     save({
       ...page,
@@ -479,9 +551,12 @@ function Game({
         <article className="board">
           <div className="board-head">
             <h2>
-              <Fingerprint size={23} /> The Daily Vaults
+              <Fingerprint size={23} />{" "}
+              {game === 1 ? "The Daily Vaults" : "The Bonus Vaults"}
             </h2>
-            <span className="mono">CASE #{number}</span>
+            <span className="mono">
+              {limit === 3 ? "HEIST " + game + " OF 3" : "CASE #" + number}
+            </span>
           </div>
           {receipt || done ? (
             <div className="receipt" key={"receipt" + index}>
@@ -540,9 +615,27 @@ function Game({
                 </b>
               </div>
               {done ? (
-                <button ref={next} className="steal" onClick={share}>
-                  <Share2 size={17} /> Share result
-                </button>
+                <>
+                  {game === limit && (
+                    <p className="result-word">
+                      Your next daily heist opens at midnight.
+                    </p>
+                  )}
+                  <div className="heist-actions">
+                    {game < limit && (
+                      <button ref={next} className="steal" onClick={nextHeist}>
+                        Next heist <ArrowRight size={18} />
+                      </button>
+                    )}
+                    <button
+                      ref={game === limit ? next : undefined}
+                      className={game === limit ? "steal" : "help"}
+                      onClick={share}
+                    >
+                      <Share2 size={17} /> Share result
+                    </button>
+                  </div>
+                </>
               ) : (
                 <button ref={next} className="steal" onClick={openVault}>
                   Next vault <ArrowRight size={18} />
@@ -556,6 +649,9 @@ function Game({
               </div>
               <h2>Ready for the heist?</h2>
               <p className="result-word">
+                {limit === 3 && game === 1 && (
+                  <>Play three heists today, then one each day. </>
+                )}
                 Start to reveal the first question. You’ll have 30 seconds to
                 answer.
               </p>

@@ -690,7 +690,10 @@ export function dailyRun(offset: number, pack: number): Vault[] {
   );
   const skip = mod(Math.floor((offset - 1) / letterHeists.length) + pack, 3);
   const letters = letterHeists[pack].filter((_, slot) => slot !== skip);
-  const run: Vault[] = [...categories, ...letters];
+  return shuffleRun([...categories, ...letters], offset);
+}
+
+function shuffleRun(run: Vault[], offset: number) {
   // A date-seeded shuffle gives all players the same question order.
   let seed = Math.imul(offset, 2654435761) >>> 0;
   for (let i = run.length - 1; i > 0; i--) {
@@ -699,6 +702,86 @@ export function dailyRun(offset: number, pack: number): Vault[] {
     [run[i], run[j]] = [run[j], run[i]];
   }
   return run;
+}
+// These ten prompts are exclusive to the first-day bonus games.
+const bonusCategories = [
+  [
+    filtered(
+      "animal",
+      "starts",
+      "H",
+      "hedgehog",
+      "This small, spiny mammal can curl into a ball.",
+    ),
+    filtered(
+      "country",
+      "ends",
+      "O",
+      "Mexico",
+      "Its capital stands on the site of Tenochtitlan.",
+    ),
+    filtered(
+      "fruit",
+      "starts",
+      "G",
+      "guava",
+      "This tropical fruit sometimes has pink flesh and many small seeds.",
+    ),
+    filtered(
+      "instrument",
+      "starts",
+      "D",
+      "didgeridoo",
+      "An Australian wind instrument traditionally made from a hollowed branch.",
+    ),
+    filtered(
+      "sport",
+      "starts",
+      "F",
+      "fencing",
+      "Competitors score touches with an épée, foil or sabre.",
+    ),
+  ],
+  [
+    filtered(
+      "animal",
+      "starts",
+      "S",
+      "sloth",
+      "This slow-moving mammal hangs from branches.",
+    ),
+    filtered("country", "starts", "T", "Thailand", "Bangkok is its capital."),
+    filtered(
+      "fruit",
+      "starts",
+      "A",
+      "apricot",
+      "A small orange stone fruit often dried for a snack.",
+    ),
+    filtered(
+      "instrument",
+      "ends",
+      "A",
+      "viola",
+      "This bowed instrument sits between the violin and cello in pitch.",
+    ),
+    filtered(
+      "sport",
+      "starts",
+      "R",
+      "rowing",
+      "Athletes propel a shell with oars.",
+    ),
+  ],
+];
+export function bonusRun(offset: number, pack: number, bonus: number): Vault[] {
+  const patterns = letterHeists[pack].filter(
+    (_, i) => i !== mod(offset + bonus, 3),
+  );
+  return shuffleRun(
+    [...bonusCategories[bonus - 1], ...patterns],
+    offset + 137 * bonus,
+  );
 }
 export function categoryPrompt(vault: CategoryVault) {
   const base = topics[vault.topic].prompt;

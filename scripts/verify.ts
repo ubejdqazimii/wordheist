@@ -14,6 +14,7 @@ import {
   matches,
   topics,
   type Topic,
+  type Vault,
 } from "../src/puzzles.ts";
 import {
   categoryAnswer,
@@ -183,6 +184,8 @@ const firstPack = data("vaults/0");
 assert.equal(readBanks(firstPack, 3)[0].get("thatch"), 2);
 assert.equal(readBanks(firstPack)[0].get("thatch"), 1);
 
+const promptKey = (v: Vault) =>
+  v.rule === "category" ? categoryPrompt(v) : v.rule + v.letters;
 const editions = new Set<string>();
 let yesterday = new Set<string>();
 const checked = new Set<string>();
@@ -190,9 +193,16 @@ for (let offset = 0; offset < 3653; offset++) {
   const morning = edition(new Date(2026, 11, 8 + offset, 0, 1));
   const evening = edition(new Date(2026, 11, 8 + offset, 23, 59));
   assert.deepEqual(morning.vaults, evening.vaults);
-  const prompts = morning.vaults.map((v) =>
-    v.rule === "category" ? categoryPrompt(v) : v.rule + v.letters,
+  const prompts = morning.vaults.map(promptKey);
+  const bonuses = [2, 3].map((game) =>
+    edition(new Date(2026, 11, 8 + offset), game),
   );
+  const bonusPrompts = bonuses.flatMap((issue) => issue.vaults.map(promptKey));
+  assert.equal(new Set([...prompts, ...bonusPrompts]).size, 21);
+  const tomorrow = edition(new Date(2026, 11, 9 + offset));
+  assert(tomorrow.vaults.every((v) => !bonusPrompts.includes(promptKey(v))));
+  for (const issue of bonuses)
+    assert.equal(new Set(issue.vaults.map((v) => v.clueAnswer)).size, 7);
   assert.equal(new Set(prompts).size, 7);
   assert(
     prompts.every((prompt) => !yesterday.has(prompt)),
@@ -203,7 +213,10 @@ for (let offset = 0; offset < 3653; offset++) {
   assert(!editions.has(set), "Repeated set on day " + offset);
   editions.add(set);
   assert.equal(new Set(morning.vaults.map((v) => v.clueAnswer)).size, 7);
-  for (const v of morning.vaults) {
+  for (const v of [
+    ...morning.vaults,
+    ...bonuses.flatMap((issue) => issue.vaults),
+  ]) {
     if (v.rule !== "category" || checked.has(categoryPrompt(v))) continue;
     const catalog = categoryCatalog(v.topic, v.filter);
     assert(catalog.tiers.every((entries) => entries.length > 0));
@@ -216,7 +229,7 @@ assert.equal(
   undefined,
 );
 console.log(
-  "Verified ten years of daily editions with seven distinct questions, no consecutive repeats and valid category clues.",
+  "Verified ten years of daily editions, 21 distinct first-day questions, no repeats the next day, and valid category clues.",
 );
 console.log(
   "Verified 14 seven-vault daily runs, 16 categories, every clue and alias, prompt-relative payouts and legacy word banks.",
