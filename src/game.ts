@@ -8,7 +8,7 @@ import {
   ruleText,
   type Vault,
 } from "./puzzles.ts";
-import { cashAtRank } from "./scoring.ts";
+import { cashAtRank, rarityGroup } from "./scoring.ts";
 export const tiers = [
   { name: "Common", legacyCash: 100 },
   { name: "Uncommon", legacyCash: 250 },
@@ -16,8 +16,9 @@ export const tiers = [
   { name: "Exceptional", legacyCash: 1000 },
 ] as const;
 export const money = (cash: number) => "$" + cash.toLocaleString("en-US");
-export type Bank = Map<string, { tier: number; cash: number }>;
-export type Answer = { word: string; tier: number; cash: number };
+type Reward = { tier: number; cash: number; rarityRank: number; tied: boolean };
+export type Bank = Map<string, Reward>;
+export type Answer = Reward & { word: string };
 export type BankFile = {
   vaults: string[][];
   cutoffs: number[][];
@@ -30,6 +31,7 @@ export function readBanks(file: BankFile, previousRounds = 0): Bank[] {
     const rarestRank = counts
       .slice(0, -1)
       .reduce((sum, count) => sum + count, 0);
+    const size = rarestRank + counts[counts.length - 1];
     let group = 0;
     let firstRank = 0;
     pools.forEach((pool, originalTier) => {
@@ -44,7 +46,11 @@ export function readBanks(file: BankFile, previousRounds = 0): Bank[] {
           slot < previousRounds
             ? originalTier
             : file.cutoffs[slot].filter((end) => rank >= end).length;
-        bank.set(word, { tier, cash: cashAtRank(firstRank, rarestRank) });
+        bank.set(word, {
+          tier,
+          cash: cashAtRank(firstRank, rarestRank),
+          ...rarityGroup(size, firstRank, counts[group]),
+        });
       }
     });
     return bank;

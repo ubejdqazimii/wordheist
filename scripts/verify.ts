@@ -59,7 +59,15 @@ for (const [i, run] of heists.entries()) {
     for (const count of file.frequencyCounts[v]) {
       const cash = rewards[index].cash;
       assert(Number.isInteger(cash) && cash >= previousCash && cash <= 1000);
-      assert(rewards.slice(index, index + count).every((r) => r.cash === cash));
+      const group = rewards.slice(index, index + count);
+      assert(
+        group.every(
+          (r) =>
+            r.cash === cash &&
+            r.tied === count > 1 &&
+            r.rarityRank === bank.size - index - count + 1,
+        ),
+      );
       previousCash = cash;
       index += count;
     }
@@ -87,6 +95,7 @@ for (const topic of used) {
   const catalog = catalogs[topic];
   assert.equal(catalog.tiers.length, tiers.length);
   const amounts: number[] = [];
+  const size = catalog.tiers.flat().length;
   catalog.tiers.forEach((entries: string[], tier: number) => {
     assert(entries.length > 0, topic + " needs every payout tier");
     for (const entry of entries) {
@@ -95,6 +104,9 @@ for (const topic of used) {
       assert.equal(answer.word, name);
       assert.equal(answer.tier, tier);
       assert(Number.isInteger(answer.cash));
+      const measured = amounts.length < catalog.measuredCount;
+      assert.equal(answer.rarityRank, measured ? size - amounts.length : 1);
+      assert.equal(answer.tied, !measured && size - catalog.measuredCount > 1);
       amounts.push(answer.cash);
       for (const alias of entry.split("|"))
         assert.deepEqual(categoryAnswer(topic, alias), answer, alias);

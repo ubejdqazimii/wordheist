@@ -719,6 +719,15 @@ aside {
   gap: 10px;
   color: var(--red);
 }
+.find-rarity {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.rarity-rank {
+  color: var(--ink);
+  font-size: 14px;
+}
 .payout-result b {
   font: 750 26px var(--serif);
 }

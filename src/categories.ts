@@ -6,7 +6,7 @@ import instrument from "./data/categories/instrument.json" with { type: "json" }
 import sport from "./data/categories/sport.json" with { type: "json" };
 import specialties from "./data/categories/specialties.json" with { type: "json" };
 import type { Topic, NameFilter } from "./puzzles.ts";
-import { cashAtRank } from "./scoring.ts";
+import { cashAtRank, rarityGroup } from "./scoring.ts";
 import type { Answer } from "./game.ts";
 
 export function answerKey(value: string) {
@@ -102,7 +102,15 @@ function answerBank(catalog: Catalog) {
       const names = entry.split("|");
       const cash =
         rank < catalog.measuredCount ? cashAtRank(rank, rarestRank) : 1000;
-      const answer = { word: names[0], tier, cash };
+      const rarity =
+        rank < catalog.measuredCount
+          ? rarityGroup(size, rank, 1)
+          : rarityGroup(
+              size,
+              catalog.measuredCount,
+              size - catalog.measuredCount,
+            );
+      const answer = { word: names[0], tier, cash, ...rarity };
       rank++;
       for (const name of names) bank.set(answerKey(name), answer);
     }

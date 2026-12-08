@@ -64,6 +64,7 @@ import {
   streak,
   type RecordPage,
 } from "./saves";
+import { rarityText } from "./scoring";
 import { categoryCatalog } from "./categories";
 import "./style.css";
 
@@ -581,35 +582,39 @@ function Game({
                     ? "Vault cracked."
                     : "Time’s up!"}
               </h2>
-              <p className="result-word">
-                {current ? (
-                  <>
-                    <strong>{current.word}</strong> earned {money(current.cash)}
-                    .
-                  </>
-                ) : (
-                  "Time ran out. This vault closed for $0."
-                )}
-                {done && (
-                  <>
-                    {" "}
+              {current ? (
+                <>
+                  <p className="result-word">
+                    <strong>{current.word}</strong>
+                  </p>
+                  <div className="payout-result">
+                    <div className="find-rarity">
+                      <span className="mono">
+                        {tiers[current.tier].name.toUpperCase()} FIND
+                      </span>
+                      <span className="rarity-rank">
+                        {rarityText(current.rarityRank, current.tied, poolSize)}
+                      </span>
+                    </div>
+                    <b>+{money(current.cash)}</b>
+                  </div>
+                </>
+              ) : (
+                <p className="result-word">
+                  Time ran out. This vault closed for $0.
+                </p>
+              )}
+              {done && (
+                <>
+                  <p className="result-word">
                     You cracked {cracked} of {vaults.length} vaults.
-                  </>
-                )}
-              </p>
-              <div className="payout-result">
-                <span className="mono">
-                  {done
-                    ? "TOTAL HAUL"
-                    : current
-                      ? tiers[current.tier].name.toUpperCase() + " FIND"
-                      : "TIMED OUT"}
-                </span>
-                <b>
-                  {done ? "" : "+"}
-                  {money(done ? total : (current?.cash ?? 0))}
-                </b>
-              </div>
+                  </p>
+                  <div className="payout-result">
+                    <span className="mono">TOTAL HAUL</span>
+                    <b>{money(total)}</b>
+                  </div>
+                </>
+              )}
               {done ? (
                 <>
                   {game === limit && (
