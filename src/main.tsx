@@ -419,13 +419,19 @@ function Game({
   const index = Math.min(answers.length - Number(receipt), vaults.length - 1);
   const vault = vaults[index];
   const current = answers[index];
-  const poolSize =
-    vault.rule === "category"
-      ? categoryCatalog(vault.topic, vault.filter).tiers.reduce(
-          (count, entries) => count + entries.length,
-          0,
-        )
-      : banks[index].size;
+  const poolSizes = useMemo(
+    () =>
+      vaults.map((v, i) =>
+        v.rule === "category"
+          ? categoryCatalog(v.topic, v.filter).tiers.reduce(
+              (count, entries) => count + entries.length,
+              0,
+            )
+          : banks[i].size,
+      ),
+    [vaults, banks],
+  );
+  const poolSize = poolSizes[index];
   const cracked = answers.filter((a) => a !== null).length;
   const total = answers.reduce((sum, a) => sum + (a?.cash ?? 0), 0);
   const clueUsed = clues.includes(index);
@@ -779,6 +785,11 @@ function Game({
                       {a && <b>{a.word}</b>}
                       {a === null && <b>Timed out</b>}
                     </div>
+                    {a && (
+                      <span className="ledger-rank">
+                        {rarityText(a.rarityRank, a.tied, poolSizes[i])}
+                      </span>
+                    )}
                     <span className="ledger-amount">
                       {a
                         ? "+" + money(a.cash)

@@ -596,6 +596,28 @@ aside {
   min-height: 41px;
   border-bottom: 1px dashed #c9c3b3;
 }
+.ledger li.banked {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  row-gap: 2px;
+  padding: 7px 0;
+}
+.banked .ledger-icon {
+  grid-row: span 2;
+}
+.ledger .banked > div {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.ledger .banked .mono {
+  white-space: nowrap;
+}
+.ledger-rank {
+  font-size: 12px;
+  color: #635f52;
+}
 .ledger li:last-child {
   border-bottom: 0;
 }
