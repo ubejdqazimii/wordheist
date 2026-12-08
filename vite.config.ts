@@ -3,9 +3,6 @@ import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
 
 const site = "https://www.wordheist.fun";
-const playerStats = new URL("https://vercel.com/ubejd/wordheist/analytics");
-playerStats.searchParams.set("environment", "production");
-playerStats.searchParams.set("filter", JSON.stringify({ path: { values: ["/play"], operator: "eq" } }));
 // Public IDs from the publisher's AdSense account. The publisher alone enables site verification.
 const adClient = process.env.ADSENSE_CLIENT?.trim() ?? "ca-pub-7310786531442805";
 // Keep live ad requests out of local development and preview deployments.
@@ -98,7 +95,7 @@ export default defineConfig({
           <meta name="twitter:card" content="summary_large_image">
           <script type="application/ld+json">${JSON.stringify(structured)}</script>`)
           .replace("<!-- guide-header -->", '<header class="guide-head"><a href="/">Word Heist<span>.</span></a><a href="/">Play today’s heist →</a></header>')
-          .replace("<!-- site-footer -->", `<div class="sheet">${ad}<footer class="site-footer"><span>The Puzzle Press</span><nav aria-label="Word Heist pages">${links}<a href="${escape(playerStats.href)}" rel="nofollow" aria-label="Owner login for player statistics">Owner login</a></nav></footer></div>`);
+          .replace("<!-- site-footer -->", `<div class="sheet">${ad}<footer class="site-footer"><span>The Puzzle Press</span><nav aria-label="Word Heist pages">${links}</nav></footer></div>`);
       },
     },
     generateBundle() {
