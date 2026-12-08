@@ -14,7 +14,6 @@ import {
   Check,
   CircleHelp,
   Coins,
-  Crosshair,
   Diamond,
   Fingerprint,
   PawPrint,
@@ -210,7 +209,7 @@ function Edition({
           <h1>
             Word Heist<span>.</span>
           </h1>
-          <p>Seven vaults. Rarer answers. A bigger haul.</p>
+          <p>Seven trivia vaults. How much is your rarest answer worth?</p>
         </div>
         <img
           className="burglar"
@@ -253,12 +252,6 @@ function Edition({
           )}
         </main>
       )}
-      <footer>
-        <span>
-          <Crosshair size={14} /> Word Heist
-        </span>
-        <span className="mono">A NEW HEIST EVERY DAY</span>
-      </footer>
       <dialog
         ref={help}
         aria-labelledby="rules-title"

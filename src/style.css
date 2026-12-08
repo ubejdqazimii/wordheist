@@ -919,3 +919,103 @@ aside {
   font: inherit;
   font-size: 16px;
 }
+
+body {
+  margin: 0;
+}
+.guide-head, .site-footer nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.guide-head {
+  justify-content: space-between;
+  border-bottom: 3px double var(--ink);
+  padding: 10px 0;
+}
+.guide-head a, .site-footer a, .afterword a, .guide a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.guide-head a, .site-footer a, .afterword a, .guide-play {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.guide-head a:first-child {
+  font: 900 32px/1 var(--serif);
+  letter-spacing: -2px;
+  text-decoration: none;
+}
+.guide-head span, .sample strong {
+  color: var(--red);
+}
+.guide-head a:last-child, .afterword a {
+  font-weight: 650;
+}
+.guide {
+  max-width: 680px;
+  margin: clamp(30px, 7vw, 76px) auto;
+  font-size: 17px;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+.guide h1 {
+  font-size: clamp(42px, 6.7vw, 76px);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.guide .lead {
+  font: 450 clamp(20px, 3vw, 25px)/1.5 var(--serif);
+}
+.guide h2 {
+  margin: 1.4em 0 .3em;
+  font-size: clamp(25px, 3.5vw, 34px);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+}
+.guide p {
+  margin: .7em 0;
+}
+.guide .guide-play {
+  padding: 4px 18px;
+  margin: 4px 0;
+  border-radius: 4px;
+  background: var(--red);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 650;
+}
+.guide .guide-play:hover { background: #922e20; }
+.sample {
+  margin: 32px 0;
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid var(--edge);
+  border-top: 3px solid var(--ink);
+  background: #f1ecdd;
+}
+.sample h2 { margin: 0; }
+.sample .mono { color: var(--red); text-transform: uppercase; }
+.sample details { border-top: 1px solid var(--edge); }
+.sample summary { padding: 10px 0; cursor: pointer; font-weight: 700; }
+.sample details p { margin: 0 0 14px; }
+.guide table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: clamp(14px, 3vw, 17px);
+}
+.guide caption { text-align: left; font-style: italic; padding-bottom: 8px; }
+.guide td, .guide th { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--edge); }
+.guide td:last-child { color: var(--red); font-weight: 700; }
+.afterword {
+  padding: 18px 0;
+  border-top: 1px solid var(--edge);
+}
+.afterword h2 { font-size: 23px; }
+.afterword p { margin-top: 6px; max-width: 65ch; }
+.site-footer { gap: 4px 18px; flex-wrap: wrap; }
+.site-footer a[aria-current] { font-weight: 700; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
