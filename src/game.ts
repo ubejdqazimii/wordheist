@@ -8,28 +8,43 @@ import {
   ruleText,
   type Vault,
 } from "./puzzles.ts";
+import { cashAtRank } from "./scoring.ts";
 export const tiers = [
-  { name: "Common", cash: 100 },
-  { name: "Uncommon", cash: 250 },
-  { name: "Rare", cash: 500 },
-  { name: "Exceptional", cash: 1000 },
+  { name: "Common", legacyCash: 100 },
+  { name: "Uncommon", legacyCash: 250 },
+  { name: "Rare", legacyCash: 500 },
+  { name: "Exceptional", legacyCash: 1000 },
 ] as const;
 export const money = (cash: number) => "$" + cash.toLocaleString("en-US");
-export type Bank = Map<string, number>;
-export type Answer = { word: string; tier: number };
-export type BankFile = { vaults: string[][]; cutoffs: number[][] };
+export type Bank = Map<string, { tier: number; cash: number }>;
+export type Answer = { word: string; tier: number; cash: number };
+export type BankFile = {
+  vaults: string[][];
+  cutoffs: number[][];
+  frequencyCounts: number[][];
+};
 export function readBanks(file: BankFile, previousRounds = 0): Bank[] {
   return file.vaults.map((pools, slot) => {
     const bank: Bank = new Map();
-    pools.forEach((pool, tier) => {
+    const counts = file.frequencyCounts[slot];
+    const rarestRank = counts
+      .slice(0, -1)
+      .reduce((sum, count) => sum + count, 0);
+    let group = 0;
+    let firstRank = 0;
+    pools.forEach((pool, originalTier) => {
       for (const word of pool.split(" ")) {
         if (!word) continue;
         const rank = bank.size;
-        const payout =
+        if (rank === firstRank + counts[group]) {
+          firstRank = rank;
+          group++;
+        }
+        const tier =
           slot < previousRounds
-            ? tier
+            ? originalTier
             : file.cutoffs[slot].filter((end) => rank >= end).length;
-        bank.set(word, payout);
+        bank.set(word, { tier, cash: cashAtRank(firstRank, rarestRank) });
       }
     });
     return bank;
@@ -77,12 +92,12 @@ export function appraise(
       vault.letters +
       "”."
     );
-  const tier = bank.get(word);
-  if (tier === undefined)
+  const reward = bank.get(word);
+  if (reward === undefined)
     return "“" + word + "” isn’t in the vault dictionary. Try another word.";
   if (previous.some((a) => a && answerKey(a.word) === word))
     return "You already banked that word. Try a different one.";
-  return { word, tier };
+  return { word, ...reward };
 }
 export function edition(date: Date, game = 1) {
   const day =

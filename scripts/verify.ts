@@ -6,6 +6,7 @@ import {
   edition,
   readBanks,
   tiers,
+  type Answer,
 } from "../src/game.ts";
 import {
   heists,
@@ -33,7 +34,8 @@ const data = (name: string) =>
 const used = new Set<Topic>();
 assert(heists.length >= 14);
 for (const [i, run] of heists.entries()) {
-  const banks = readBanks(data("vaults/" + i));
+  const file = data("vaults/" + i);
+  const banks = readBanks(file);
   assert.equal(run.length, 7);
   assert.equal(
     new Set(
@@ -42,12 +44,26 @@ for (const [i, run] of heists.entries()) {
     7,
   );
   const roundBanks = banksForRun(data("vaults/" + i), i, run);
-  const answers: { word: string; tier: number }[] = [];
+  const answers: Answer[] = [];
   assert.equal(run.filter((p) => p.rule === "category").length, 5);
   for (const [v, letter] of letterHeists[i].entries()) {
     const bank = banks[v];
     assert(bank.has(letter.clueAnswer));
-    assert.equal(new Set(bank.values()).size, 4);
+    const rewards = [...bank.values()];
+    assert.equal(new Set(rewards.map((r) => r.tier)).size, 4);
+    assert.equal(rewards[0].cash, 1);
+    assert.equal(rewards.at(-1)!.cash, 1000);
+    assert(new Set(rewards.map((r) => r.cash)).size > 10);
+    let index = 0;
+    let previousCash = 0;
+    for (const count of file.frequencyCounts[v]) {
+      const cash = rewards[index].cash;
+      assert(Number.isInteger(cash) && cash >= previousCash && cash <= 1000);
+      assert(rewards.slice(index, index + count).every((r) => r.cash === cash));
+      previousCash = cash;
+      index += count;
+    }
+    assert.equal(index, bank.size);
     assert([...bank.keys()].every((word) => matches(word, letter)));
   }
   for (const [v, prompt] of run.entries()) {
@@ -70,18 +86,28 @@ assert.equal(used.size, Object.keys(topics).length);
 for (const topic of used) {
   const catalog = catalogs[topic];
   assert.equal(catalog.tiers.length, tiers.length);
+  const amounts: number[] = [];
   catalog.tiers.forEach((entries: string[], tier: number) => {
     assert(entries.length > 0, topic + " needs every payout tier");
     for (const entry of entries) {
       const [name] = entry.split("|");
+      const answer = categoryAnswer(topic, name)!;
+      assert.equal(answer.word, name);
+      assert.equal(answer.tier, tier);
+      assert(Number.isInteger(answer.cash));
+      amounts.push(answer.cash);
       for (const alias of entry.split("|"))
-        assert.deepEqual(
-          categoryAnswer(topic, alias),
-          { word: name, tier },
-          alias,
-        );
+        assert.deepEqual(categoryAnswer(topic, alias), answer, alias);
     }
   });
+  assert.equal(amounts[0], 1);
+  assert.equal(amounts.at(-1), 1000);
+  assert.deepEqual(
+    amounts,
+    [...amounts].sort((a, b) => a - b),
+  );
+  assert(amounts.slice(catalog.measuredCount).every((cash) => cash === 1000));
+  assert(new Set(amounts).size > 4);
 }
 const empty = new Map();
 const animal = heists[0][0],
@@ -98,7 +124,7 @@ for (const [topic, common, rare] of [
   ["fruit", "apple", "rambutan"],
 ] as const)
   assert(
-    categoryAnswer(topic, common)!.tier < categoryAnswer(topic, rare)!.tier,
+    categoryAnswer(topic, common)!.cash < categoryAnswer(topic, rare)!.cash,
   );
 assert.deepEqual(
   categoryAnswer("country", "  U.S.A.  "),
@@ -121,7 +147,7 @@ assert.equal(
 );
 const pattern = letterHeists[0][0],
   bank = readBanks(data("vaults/0"))[0];
-assert(tiers[bank.get("thatch")!].cash > tiers[bank.get("catch")!].cash);
+assert(bank.get("thatch")!.cash > bank.get("catch")!.cash);
 for (const guess of ["", "no", "two words", "wrong", "zzzzatch"])
   assert.equal(typeof appraise(guess, pattern, bank, []), "string");
 assert.equal(answerKey("Guinea‑Bissau"), "guinea bissau");
@@ -154,8 +180,8 @@ for (const [topic, parent, name] of [
   ["landlockedCountry", "country", "Nepal"],
 ] as const) {
   assert.notEqual(
-    categoryAnswer(topic, name)!.tier,
-    categoryAnswer(parent, name)!.tier,
+    categoryAnswer(topic, name)!.cash,
+    categoryAnswer(parent, name)!.cash,
   );
 }
 assert(
@@ -181,8 +207,8 @@ for (const [topic, answer] of [
 assert.equal(categoryAnswer("stringInstrument", "bass flute"), undefined);
 assert.equal(categoryAnswer("animalB", "scarlet macaw"), undefined);
 const firstPack = data("vaults/0");
-assert.equal(readBanks(firstPack, 3)[0].get("thatch"), 2);
-assert.equal(readBanks(firstPack)[0].get("thatch"), 1);
+assert.equal(readBanks(firstPack, 3)[0].get("thatch")!.tier, 2);
+assert.equal(readBanks(firstPack)[0].get("thatch")!.tier, 1);
 
 const promptKey = (v: Vault) =>
   v.rule === "category" ? categoryPrompt(v) : v.rule + v.letters;

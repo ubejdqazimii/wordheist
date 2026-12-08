@@ -1,5 +1,5 @@
 import legacyPayouts from "./data/categories/legacy-payouts.json" with { type: "json" };
-import { appraise, type Answer, type Bank } from "./game.ts";
+import { appraise, tiers, type Answer, type Bank } from "./game.ts";
 import type { Vault } from "./puzzles.ts";
 export type RecordPage = {
   answers: (Answer | null)[];
@@ -11,8 +11,22 @@ export type RecordPage = {
 const previousTiers: Record<string, Record<string, number>> = legacyPayouts;
 export const ROUND_MS = 30_000;
 const oldKey = (day: number) => "word-heist:vaults:v1:" + day;
-export const saveKey = (day: number, game = 1) =>
-  "word-heist:vaults:v5:" + day + (game === 1 ? "" : ":bonus" + (game - 1));
+function runKey(version: number, day: number, game: number) {
+  return (
+    "word-heist:vaults:v" +
+    version +
+    ":" +
+    day +
+    (game === 1 ? "" : ":bonus" + (game - 1))
+  );
+}
+export const saveKey = (day: number, game = 1) => runKey(6, day, game);
+function timedRun(day: number, game: number) {
+  return (
+    localStorage.getItem(saveKey(day, game)) ??
+    localStorage.getItem(runKey(5, day, game))
+  );
+}
 
 // A daily save is first written when Start heist is pressed. Older save
 // versions count as play history too, so returning players keep their daily limit.
@@ -33,8 +47,7 @@ export function firstPlayDay(today: number) {
 
 export function currentHeist(day: number) {
   try {
-    for (const game of [3, 2])
-      if (localStorage.getItem(saveKey(day, game)) !== null) return game;
+    for (const game of [3, 2]) if (timedRun(day, game) !== null) return game;
   } catch {
     /* A fresh session starts with the daily edition. */
   }
@@ -49,10 +62,9 @@ function legacyRun(day: number) {
   );
 }
 function savedRun(day: number, game = 1) {
-  if (game > 1)
-    return JSON.parse(localStorage.getItem(saveKey(day, game)) ?? "null");
+  if (game > 1) return JSON.parse(timedRun(day, game) ?? "null");
   return JSON.parse(
-    localStorage.getItem(saveKey(day)) ??
+    timedRun(day, game) ??
       localStorage.getItem("word-heist:vaults:v4:" + day) ??
       legacyRun(day) ??
       "null",
@@ -91,7 +103,7 @@ function blankPage(): RecordPage {
 }
 
 export function openBonus(day: number, game: number, roundCount: number) {
-  if (localStorage.getItem(saveKey(day, game)) === null) {
+  if (timedRun(day, game) === null) {
     persist(day, blankPage(), savedFormat(day, game), roundCount, game);
   }
 }
@@ -123,11 +135,19 @@ export function readPage(
         : vault.rule === "category"
           ? previousTiers[vault.topic]?.[word]
           : undefined;
-      page.answers.push(
-        Number.isInteger(bankedTier) && bankedTier >= 0 && bankedTier < 4
-          ? { ...result, tier: bankedTier }
-          : result,
-      );
+      const tier =
+        Number.isInteger(bankedTier) &&
+        bankedTier >= 0 &&
+        bankedTier < tiers.length
+          ? bankedTier
+          : result.tier;
+      const amount = saved.cash?.[i];
+      const cash = Array.isArray(saved.cash)
+        ? Number.isInteger(amount) && amount >= 1 && amount <= 1000
+          ? amount
+          : result.cash
+        : tiers[tier].legacyCash;
+      page.answers.push({ ...result, tier, cash });
     }
     if (
       !saved.receipt &&
@@ -175,6 +195,7 @@ export function persist(
       ...format,
       roundCount,
       deadline: page.deadline,
+      cash: page.answers.map((answer) => answer?.cash ?? null),
       tiers: page.answers.map((answer) => answer?.tier ?? null),
       words: page.answers.map((a) => a?.word ?? null),
       clues: page.clues,

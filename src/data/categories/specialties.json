@@ -254,7 +254,8 @@
         "bewick’s swan",
         "siberian crane"
       ]
-    ]
+    ],
+    "measuredCount": 243
   },
   "stringInstrument": {
     "tiers": [
@@ -378,7 +379,8 @@
         "viola d’amore",
         "ravanahatha"
       ]
-    ]
+    ],
+    "measuredCount": 109
   },
   "winterSport": {
     "tiers": [
@@ -446,7 +448,8 @@
         "halfpipe skiing",
         "freeride skiing"
       ]
-    ]
+    ],
+    "measuredCount": 51
   },
   "citrusFruit": {
     "tiers": [
@@ -507,7 +510,8 @@
         "dekopon",
         "mandarinquat"
       ]
-    ]
+    ],
+    "measuredCount": 45
   },
   "africanCountry": {
     "tiers": [
@@ -573,6 +577,7 @@
         "São Tomé and Príncipe|São Tomé & Príncipe|São Tomé e Príncipe|Sao Tome & Principe",
         "Eswatini|Swaziland"
       ]
-    ]
+    ],
+    "measuredCount": 54
   }
 }

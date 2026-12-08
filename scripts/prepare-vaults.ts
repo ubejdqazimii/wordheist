@@ -29,11 +29,21 @@ const credits = {
 mkdirSync("src/data/vaults", { recursive: true });
 letterHeists.forEach((vaults, index) => {
   const cutoffs: number[][] = [];
+  const frequencyCounts: number[][] = [];
   const rank = (word: string) => frequencies.get(word) ?? Infinity;
   const pools = vaults.map((vault) => {
     const eligible = dictionary
       .filter((w) => /^[a-z]{3,}$/.test(w) && matches(w, vault))
       .sort((a, b) => rank(a) - rank(b));
+    const groups: number[] = [];
+    let previousFrequency: number | undefined;
+    for (const word of eligible) {
+      const frequency = rank(word);
+      if (frequency !== previousFrequency) groups.push(0);
+      groups[groups.length - 1]++;
+      previousFrequency = frequency;
+    }
+    frequencyCounts.push(groups);
     const measured = eligible.filter((w) => frequencies.has(w));
     // Rank measured words in this prompt. Keep words with equal frequencies together.
     const ends = [0.25, 0.5, 0.75].map((fraction) => {
@@ -52,7 +62,7 @@ letterHeists.forEach((vaults, index) => {
   });
   writeFileSync(
     "src/data/vaults/" + index + ".json",
-    JSON.stringify({ credits, vaults: pools, cutoffs }) + "\n",
+    JSON.stringify({ credits, vaults: pools, cutoffs, frequencyCounts }) + "\n",
   );
 });
 console.log("Prepared " + letterHeists.length + " letter-vault packs.");

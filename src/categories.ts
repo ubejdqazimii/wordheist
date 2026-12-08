@@ -6,6 +6,7 @@ import instrument from "./data/categories/instrument.json" with { type: "json" }
 import sport from "./data/categories/sport.json" with { type: "json" };
 import specialties from "./data/categories/specialties.json" with { type: "json" };
 import type { Topic, NameFilter } from "./puzzles.ts";
+import { cashAtRank } from "./scoring.ts";
 import type { Answer } from "./game.ts";
 
 export function answerKey(value: string) {
@@ -21,21 +22,24 @@ export function answerKey(value: string) {
 // The bundled tiers and entries are already sorted by descending name frequency.
 // Filter names first, count each animal/country/etc. once, then split its prompt's ranks.
 function rankedSubset(
-  parent: { tiers: string[][] },
+  parent: Catalog,
   eligible: (name: string, canonical: string) => boolean,
 ) {
+  let measuredCount = 0;
   const entries = parent.tiers
     .flat()
-    .map((entry) => {
+    .map((entry, index) => {
       const names = entry.split("|");
-      return names.filter((name) => eligible(name, names[0])).join("|");
+      const eligibleNames = names.filter((name) => eligible(name, names[0]));
+      if (eligibleNames.length && index < parent.measuredCount) measuredCount++;
+      return eligibleNames.join("|");
     })
     .filter(Boolean);
   const tiers: string[][] = [[], [], [], []];
   entries.forEach((entry, index) =>
     tiers[Math.floor((4 * index) / entries.length)].push(entry),
   );
-  return { tiers };
+  return { tiers, measuredCount };
 }
 // UN landlocked-state list, plus Kosovo from the game's country catalog.
 // https://www.un.org/oceancapacity/sites/default/files/2023unnf_aryal.pdf
@@ -65,7 +69,7 @@ export const catalogs = {
     (name) => name.trim().split(/\s+/).length === 2,
   ),
 };
-type Catalog = { tiers: string[][] };
+type Catalog = { tiers: string[][]; measuredCount: number };
 const variants = new Map<string, Catalog>();
 function fitsNameFilter(name: string, filter: NameFilter) {
   const key = answerKey(name);
@@ -90,10 +94,16 @@ function answerBank(catalog: Catalog) {
   const cached = banks.get(catalog);
   if (cached) return cached;
   const bank = new Map<string, Answer>();
+  const size = catalog.tiers.reduce((sum, entries) => sum + entries.length, 0);
+  const rarestRank = Math.min(catalog.measuredCount, size - 1);
+  let rank = 0;
   catalog.tiers.forEach((entries, tier) => {
     for (const entry of entries) {
       const names = entry.split("|");
-      const answer = { word: names[0], tier };
+      const cash =
+        rank < catalog.measuredCount ? cashAtRank(rank, rarestRank) : 1000;
+      const answer = { word: names[0], tier, cash };
+      rank++;
       for (const name of names) bank.set(answerKey(name), answer);
     }
   });

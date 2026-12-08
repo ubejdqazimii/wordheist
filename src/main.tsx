@@ -311,12 +311,11 @@ function Edition({
         </ol>
         <h3>How rarity pays</h3>
         <p>
-          Each vault ranks only its eligible answers. Common finds pay $100,
-          uncommon finds $250, rare finds $500 and exceptional finds $1,000.
-          Category ranks use English book frequencies for each entry’s usual
-          name. Letter vaults rank measured words from wordfreq, with unmeasured
-          words in the top payout tier. Alternate names share one rank and must
-          also fit the prompt.
+          Each vault ranks its eligible answers from most common ($1) to rarest
+          ($1,000). Your rank sets your payout, rounded to the nearest dollar.
+          Category vaults use English book frequencies and letter vaults use
+          wordfreq. Tied answers and alternate names earn the same amount.
+          Entries with no recorded frequency earn $1,000.
         </p>
         <p>
           A clue points to one possible answer. Crack all seven without clues
@@ -427,10 +426,7 @@ function Game({
         )
       : banks[index].size;
   const cracked = answers.filter((a) => a !== null).length;
-  const total = answers.reduce(
-    (sum, a) => sum + (a ? tiers[a.tier].cash : 0),
-    0,
-  );
+  const total = answers.reduce((sum, a) => sum + (a?.cash ?? 0), 0);
   const clueUsed = clues.includes(index);
   const progress = String(index + 1).padStart(2, "0");
   function save(p: RecordPage) {
@@ -588,8 +584,8 @@ function Game({
               <p className="result-word">
                 {current ? (
                   <>
-                    <strong>{current.word}</strong> earned{" "}
-                    {money(tiers[current.tier].cash)}.
+                    <strong>{current.word}</strong> earned {money(current.cash)}
+                    .
                   </>
                 ) : (
                   "Time ran out. This vault closed for $0."
@@ -611,7 +607,7 @@ function Game({
                 </span>
                 <b>
                   {done ? "" : "+"}
-                  {money(done ? total : current ? tiers[current.tier].cash : 0)}
+                  {money(done ? total : (current?.cash ?? 0))}
                 </b>
               </div>
               {done ? (
@@ -780,7 +776,7 @@ function Game({
                     </div>
                     <span className="ledger-amount">
                       {a
-                        ? "+" + money(tiers[a.tier].cash)
+                        ? "+" + money(a.cash)
                         : a === null
                           ? "$0"
                           : inPlay
@@ -813,21 +809,23 @@ function Game({
           <section className="rates">
             <div className="clue-title">
               <Diamond size={18} />
-              <h2>Payout Table</h2>
+              <h2>Payout scale</h2>
             </div>
-            {!waitingToStart && index >= format.previousRounds && (
+            {!waitingToStart && (
               <p className="pool-size">
                 Rarity is ranked within this vault’s{" "}
                 {poolSize.toLocaleString("en-US")} entries.
               </p>
             )}
             <div className="rate-grid">
-              {tiers.map((t) => (
-                <div key={t.name}>
-                  <span>{t.name}</span>
-                  <b>{money(t.cash)}</b>
-                </div>
-              ))}
+              <div>
+                <span>Most common</span>
+                <b>$1</b>
+              </div>
+              <div>
+                <span>Rarest</span>
+                <b>$1,000</b>
+              </div>
             </div>
           </section>
         </aside>
