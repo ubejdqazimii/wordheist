@@ -9,9 +9,9 @@ const pages = [
     description: "Crack seven timed vaults with rare trivia answers and clever words. Bank up to $1,000 per answer and play three heists on your first day.",
   },
   {
-    path: "/after-krillion/", link: "After Krillion",
-    title: "Finished Krillion? Play Word Heist Between Daily Dives",
-    description: "Looking for a game like Krillion? Try a sample Word Heist vault, see which answer pays more, then take on seven timed prompts in the free daily game.",
+    path: "/practice-vault/", link: "Practice vault",
+    title: "Word Heist Practice Vault – Try an Untimed Trivia Question",
+    description: "Pick a landlocked country in a free practice vault. Reveal its rarity and payout, then try seven timed questions in the daily Word Heist.",
   },
   {
     path: "/how-to-play/", link: "How to play",
