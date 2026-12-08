@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-const site = "https://wordheist-ten.vercel.app";
+const site = "https://www.wordheist.fun";
 const pages = [
   {
     path: "/", link: "Play Word Heist",
